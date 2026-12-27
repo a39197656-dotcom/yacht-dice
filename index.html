@@ -7459,7 +7459,7 @@ three/build/three.module.js:
 
 
 <script id="store-v65-real-p2p-sync">
-(function(){
+if(false)(function(){
   const PREFIX = "yacht-dice-room-";
   function getMyNick(fallback){
     try {
@@ -8955,7 +8955,7 @@ three/build/three.module.js:
     if (stEl && !stEl.dataset.v72) {
       stEl.dataset.v72 = "1";
       const tag = document.createElement("div");
-      tag.textContent = "온라인 버전: v74 (P2P 단일 엔진 · 양쪽 동일 버전)";
+      tag.textContent = "온라인 버전: v75 (실시간 WebSocket · 통신사/와이파이 무관)";
       tag.style.cssText = "font-size:10px;color:#94a3b8;margin-top:4px;text-align:center;";
       stEl.insertAdjacentElement("afterend", tag);
     }
@@ -8972,7 +8972,7 @@ three/build/three.module.js:
     const els = document.querySelectorAll("div");
     els.forEach(el => {
       if (el.children.length === 0 && el.textContent && el.textContent.includes("온라인 버전: v72")) {
-        el.textContent = "온라인 버전: v73 (P2P 단일 엔진 · 양쪽 동일 버전)";
+        el.textContent = "온라인 버전: v75 (실시간 WebSocket · 통신사/와이파이 무관)";
       }
     });
   };
@@ -8993,6 +8993,357 @@ three/build/three.module.js:
     });
   };
   setInterval(cleanPlayers, 100);
+})();
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.3/dist/mqtt.min.js"></script>
+<script id="store-v75-ws-multiplayer">
+(() => {
+  const BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt"
+  ];
+  const TOPIC_PREFIX = "pickle/yachtdice/v75/";
+  const MY_ID = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+  let client = null;
+  let topic = "";
+  let isHost = false;
+  let mySlot = 0;
+  let roomCode = "";
+  let targetCount = 2;
+  let roomNames = [];
+  let roomSlots = []; // array of senderIds by slot
+  let remoteLock = false;
+  let brokerIdx = 0;
+  let gameStarted = false;
+
+  function getMyNick(fallback){
+    try {
+      const lk = (localStorage.getItem("yd_custom_nick_locked_v52") || "").trim();
+      if (lk) return lk;
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나" && m.names[0] !== "P1") return String(m.names[0]).trim();
+      const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
+      if (p.nick && p.nick !== "나" && p.nick !== "P1") return String(p.nick).trim();
+    } catch {}
+    return fallback || "플레이어";
+  }
+
+  function setSt(t){
+    const el = document.getElementById("yd-p2p-status");
+    if (el) el.textContent = t;
+  }
+
+  function setPill(t, autoHide){
+    let p = document.getElementById("yd-top-room-pill");
+    if (!p) {
+      p = document.createElement("button");
+      p.id = "yd-top-room-pill";
+      p.type = "button";
+      p.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 46px);left:50%;transform:translateX(-50%);z-index:9990;padding:6px 14px;border-radius:999px;border:1.5px solid #22c55e;background:rgba(15,23,42,.95);color:#bbf7d0;font:800 12px/1.2 -apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap;";
+      document.body.appendChild(p);
+    }
+    p.textContent = t;
+    p.style.display = "block";
+    p.onclick = () => {
+      if (!roomCode) return;
+      try { navigator.clipboard.writeText(roomCode); } catch {}
+      p.textContent = `방 ${roomCode} 복사됨! 친구에게 공유해 주세요`;
+    };
+    if (autoHide) setTimeout(() => { if (p && gameStarted) p.style.display = "none"; }, 3200);
+  }
+
+  function applyOnlineNames(){
+    if (!window.__ydOnlineActive || !Array.isArray(window.__ydOnlineNames)) return;
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const b = pl.querySelector(":scope > b");
+      if (!b) return;
+      const want = window.__ydOnlineNames[i] || (window.__ydRoomWaiting ? "대기 중..." : `친구${i}`);
+      if (b.textContent !== want) b.textContent = want;
+    });
+  }
+
+  function setRollLabel(txt, disabled){
+    const rb = document.getElementById("roll");
+    if (!rb) return;
+    rb.disabled = !!disabled;
+    let tx = document.getElementById("rollTx");
+    if (!tx) {
+      tx = document.createElement("span");
+      tx.id = "rollTx";
+      rb.prepend(tx);
+    }
+    tx.textContent = txt;
+  }
+
+  function enterOnlineBoard(names, count, isWaiting){
+    window.__ydOnlineNames = names.slice(0, count);
+    window.__ydOnlineActive = true;
+    window.__ydRoomWaiting = !!isWaiting;
+    window.__ydOnlineTarget = count;
+    gameStarted = !isWaiting;
+    document.body.classList.toggle("yd-room-waiting", !!isWaiting);
+
+    const obg = document.getElementById("yd-online-bg");
+    if (obg) obg.classList.remove("open");
+
+    const sb = document.getElementById("yd-online-badge");
+    if (sb) {
+      if (isWaiting) {
+        sb.style.display = "none";
+      } else {
+        sb.textContent = `ONLINE ${roomCode} · ${count}인 대전`;
+        sb.style.display = "";
+        sb.classList.add("show");
+      }
+    }
+
+    if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
+    if (window.__ydBypassStart) window.__ydBypassStart();
+
+    const stBtn = document.getElementById("st") || document.getElementById("ng");
+    const onLobby = !!(stBtn && stBtn.offsetParent !== null && getComputedStyle(stBtn).display !== "none");
+    if (onLobby) stBtn.click();
+
+    const finishSetup = () => {
+      if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
+      const go = document.querySelector(".sheet .go");
+      if (go) go.click();
+      applyOnlineNames();
+      if (isWaiting) {
+        const joined = names.filter(x => x && x !== "대기 중...").length;
+        setRollLabel(`상대 입장 대기 중... (${joined}/${count})`, true);
+      } else {
+        setRollLabel("굴리기", false);
+      }
+    };
+    setTimeout(finishSetup, 160);
+    setTimeout(finishSetup, 480);
+  }
+
+  function pub(obj){
+    if (!client || !client.connected || !topic) return;
+    obj.senderId = MY_ID;
+    obj.ts = Date.now();
+    try { client.publish(topic, JSON.stringify(obj), { qos: 0 }); } catch {}
+  }
+
+  function connectMqtt(code, onReady){
+    if (typeof mqtt === "undefined") {
+      setSt("실시간 연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요.");
+      return;
+    }
+    try { if (client) client.end(true); } catch {}
+    topic = TOPIC_PREFIX + code;
+    const url = BROKERS[brokerIdx % BROKERS.length];
+    client = mqtt.connect(url, {
+      clientId: "yd_" + MY_ID,
+      clean: true,
+      connectTimeout: 6000,
+      reconnectPeriod: 2000
+    });
+    let opened = false;
+    client.on("connect", () => {
+      if (opened) return;
+      opened = true;
+      client.subscribe(topic, { qos: 0 }, (err) => {
+        if (err) { setSt("방 구독 오류: " + err.message); return; }
+        onReady();
+      });
+    });
+    client.on("message", (_t, payload) => {
+      let msg = null;
+      try { msg = JSON.parse(payload.toString()); } catch { return; }
+      if (!msg || msg.senderId === MY_ID) return;
+      handleMsg(msg);
+    });
+    client.on("error", () => {
+      if (!opened && brokerIdx < BROKERS.length - 1) {
+        brokerIdx++;
+        connectMqtt(code, onReady);
+      } else {
+        setSt("실시간 서버 연결 오류. 잠시 후 다시 시도해 주세요.");
+        setPill("연결 오류 · 다시 시도해 주세요", false);
+      }
+    });
+  }
+
+  function handleMsg(msg){
+    if (msg.type === "hello" && isHost) {
+      const gid = String(msg.senderId || "");
+      const gname = String(msg.name || "친구").trim();
+      let slot = roomSlots.indexOf(gid);
+      if (slot < 0) {
+        slot = roomNames.indexOf("대기 중...");
+        if (slot < 0) return; // room full
+        roomSlots[slot] = gid;
+        roomNames[slot] = gname;
+      } else {
+        roomNames[slot] = gname;
+      }
+      const joined = roomNames.filter(x => x && x !== "대기 중...").length;
+      window.__ydOnlineNames = roomNames.slice(0, targetCount);
+      applyOnlineNames();
+      const stateMsg = {
+        type: "state",
+        names: roomNames.slice(0, targetCount),
+        slots: roomSlots.slice(0, targetCount),
+        count: targetCount,
+        joined
+      };
+      pub(stateMsg);
+      setPill(`방 ${roomCode} · ${joined}/${targetCount}명 입장!`, false);
+      if (joined >= targetCount) {
+        const startMsg = {
+          type: "start",
+          names: roomNames.slice(0, targetCount),
+          slots: roomSlots.slice(0, targetCount),
+          count: targetCount
+        };
+        setTimeout(() => {
+          pub(startMsg);
+          applyStart(startMsg);
+        }, 250);
+      }
+      return;
+    }
+
+    if (msg.type === "state" && !isHost) {
+      roomNames = Array.isArray(msg.names) ? msg.names.slice() : roomNames;
+      roomSlots = Array.isArray(msg.slots) ? msg.slots.slice() : roomSlots;
+      targetCount = msg.count || targetCount;
+      const myIdx = roomSlots.indexOf(MY_ID);
+      if (myIdx >= 0) mySlot = myIdx;
+      setSt(`방 [${roomCode}] 연결 완료! (${msg.joined}/${targetCount}명)`);
+      setPill(`방 ${roomCode} · 입장 완료 (${msg.joined}/${targetCount})`, false);
+      if (msg.joined < targetCount) {
+        enterOnlineBoard(roomNames, targetCount, true);
+      }
+      return;
+    }
+
+    if (msg.type === "start") {
+      applyStart(msg);
+      return;
+    }
+
+    if (msg.type === "roll") {
+      remoteLock = true;
+      const rb = document.getElementById("roll");
+      if (rb && !rb.disabled) rb.click();
+      setTimeout(() => { remoteLock = false; }, 350);
+      return;
+    }
+
+    if (msg.type === "score" && msg.cat) {
+      remoteLock = true;
+      const row = document.querySelector(`#cards .row[data-c="${msg.cat}"]`);
+      if (row) row.click();
+      setTimeout(() => { remoteLock = false; }, 350);
+    }
+  }
+
+  function applyStart(msg){
+    roomNames = Array.isArray(msg.names) ? msg.names.slice() : [];
+    roomSlots = Array.isArray(msg.slots) ? msg.slots.slice() : [];
+    targetCount = msg.count || 2;
+    const myIdx = roomSlots.indexOf(MY_ID);
+    if (myIdx >= 0) mySlot = myIdx;
+    enterOnlineBoard(roomNames, targetCount, false);
+    setSt(`방 [${roomCode}] 게임 시작! (${roomNames.join(" vs ")})`);
+    setPill(`방 ${roomCode} · 시작! (${roomNames.join(" vs ")})`, true);
+  }
+
+  document.addEventListener("click", (e) => {
+    const hostBtn = e.target.closest("#yd-p2p-host");
+    if (hostBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const onChip = document.querySelector("#yd-p2p-cnt .yd-chip.on");
+      targetCount = onChip ? parseInt(onChip.getAttribute("data-cnt") || "2", 10) : (window.__ydOnlineTarget || 2);
+      roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      isHost = true; mySlot = 0; gameStarted = false;
+      const myNick = getMyNick("방장");
+      roomNames = [myNick];
+      roomSlots = [MY_ID];
+      for (let i = 1; i < targetCount; i++) {
+        roomNames.push("대기 중...");
+        roomSlots.push("");
+      }
+      window.__ydOnlineNames = roomNames.slice(0, targetCount);
+      window.__ydOnlineActive = true;
+      window.__ydRoomWaiting = true;
+      window.__ydOnlineTarget = targetCount;
+      document.body.classList.add("yd-room-waiting");
+
+      const codeEl = document.getElementById("yd-p2p-code");
+      if (codeEl) codeEl.textContent = roomCode;
+      const cardEl = document.getElementById("yd-p2p-code-card");
+      if (cardEl) cardEl.style.display = "block";
+      setSt(`방 [${roomCode}] 실시간 서버 연결 중...`);
+
+      connectMqtt(roomCode, () => {
+        setSt(`방 [${roomCode}] 대기 중 (1/${targetCount}명)`);
+        enterOnlineBoard(roomNames, targetCount, true);
+        setPill(`방 ${roomCode} · 대기 중 (1/${targetCount}) · 탭하여 복사`, false);
+      });
+      return;
+    }
+
+    const joinBtn = e.target.closest("#yd-p2p-join");
+    if (joinBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const inp = document.getElementById("yd-p2p-join-input");
+      const code = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
+      if (code.length !== 4) { setSt("숫자 4자리를 정확히 입력해 주세요."); return; }
+      if (isHost && code === roomCode) { setSt("내가 만든 방이에요! 친구 폰에서 입력해 주세요."); return; }
+      roomCode = code; isHost = false; mySlot = 1; gameStarted = false;
+      const myNick = getMyNick("친구");
+      window.__ydOnlineActive = true;
+      window.__ydOnlineTarget = 2;
+      setSt(`방 [${code}] 입장 중...`);
+      setPill(`방 ${code} · 입장 중...`, false);
+
+      connectMqtt(code, () => {
+        pub({ type: "hello", name: myNick });
+        setSt(`방 [${code}] 입장 신호 전송! 방장 응답 대기 중...`);
+        // Retry hello once after 1.2s in case host subscribed a moment later
+        setTimeout(() => { if (!gameStarted && !isHost) pub({ type: "hello", name: myNick }); }, 1200);
+      });
+      return;
+    }
+
+    // Broadcast local Roll & Score clicks cleanly!
+    if (!remoteLock && window.__ydOnlineActive && !window.__ydRoomWaiting) {
+      const rb = e.target.closest("#roll");
+      if (rb && !rb.disabled) {
+        pub({ type: "roll", bySlot: mySlot });
+      }
+      const row = e.target.closest("#cards .row[data-c]");
+      if (row) {
+        pub({ type: "score", cat: row.getAttribute("data-c"), bySlot: mySlot });
+      }
+    }
+
+    if (e.target.closest("#home") || (e.target.closest("button") && /혼자하기/.test(e.target.closest("button").textContent || ""))) {
+      window.__ydOnlineActive = false;
+      window.__ydOnlineNames = null;
+      window.__ydRoomWaiting = false;
+      gameStarted = false;
+      document.body.classList.remove("yd-room-waiting");
+      try { if (client) client.end(true); } catch {}
+      client = null;
+      const p = document.getElementById("yd-top-room-pill");
+      if (p) p.style.display = "none";
+    }
+  }, true);
+
+  setInterval(() => {
+    if (window.__ydOnlineActive && Array.isArray(window.__ydOnlineNames)) applyOnlineNames();
+  }, 220);
 })();
 </script>
 
