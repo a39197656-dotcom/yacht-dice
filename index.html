@@ -8955,7 +8955,7 @@ if(false)(function(){
     if (stEl && !stEl.dataset.v72) {
       stEl.dataset.v72 = "1";
       const tag = document.createElement("div");
-      tag.textContent = "온라인 버전: v76 (실시간 WebSocket · 점수판 접기/펼치기)";
+      tag.textContent = "온라인 버전: v77 (차례 잠금 · 실시간 주사위 공유 · 점수판 접기)";
       tag.style.cssText = "font-size:10px;color:#94a3b8;margin-top:4px;text-align:center;";
       stEl.insertAdjacentElement("afterend", tag);
     }
@@ -8972,7 +8972,7 @@ if(false)(function(){
     const els = document.querySelectorAll("div");
     els.forEach(el => {
       if (el.children.length === 0 && el.textContent && el.textContent.includes("온라인 버전: v72")) {
-        el.textContent = "온라인 버전: v76 (실시간 WebSocket · 점수판 접기/펼치기)";
+        el.textContent = "온라인 버전: v77 (차례 잠금 · 실시간 주사위 공유 · 점수판 접기)";
       }
     });
   };
@@ -9123,6 +9123,9 @@ if(false)(function(){
     setTimeout(finishSetup, 480);
   }
 
+  window.__ydV77Pub = pub;
+  window.__ydV77GetMySlot = () => mySlot;
+  window.__ydV77IsHost = () => isHost;
   function pub(obj){
     if (!client || !client.connected || !topic) return;
     obj.senderId = MY_ID;
@@ -9231,12 +9234,26 @@ if(false)(function(){
 
     if (msg.type === "roll") {
       remoteLock = true;
+      window.__ydV77RemoteRolling = true;
       const rb = document.getElementById("roll");
-      if (rb && !rb.disabled) rb.click();
-      setTimeout(() => { remoteLock = false; }, 350);
+      if (rb) {
+        const prevDis = rb.disabled;
+        rb.disabled = false;
+        rb.click();
+        if (window.__ydV77OnRemoteRolling) window.__ydV77OnRemoteRolling(msg);
+      }
+      setTimeout(() => { remoteLock = false; window.__ydV77RemoteRolling = false; }, 450);
       return;
     }
 
+    if (msg.type === "dice" && Array.isArray(msg.values)) {
+      if (window.__ydV77OnRemoteDice) window.__ydV77OnRemoteDice(msg);
+      return;
+    }
+    if (msg.type === "keep" && Array.isArray(msg.kept)) {
+      try { if (window.__ydBotDiceAPI && window.__ydBotDiceAPI.setKeep) window.__ydBotDiceAPI.setKeep(msg.kept); } catch {}
+      return;
+    }
     if (msg.type === "score" && msg.cat) {
       remoteLock = true;
       const row = document.querySelector(`#cards .row[data-c="${msg.cat}"]`);
@@ -9399,6 +9416,7 @@ if(false)(function(){
   body.yd-sheet-collapsed #yd-sheet-restore {
     display: inline-flex;
   }
+  body.yd-sheet-collapsed #board,
   body.yd-sheet-collapsed #panel,
   body.yd-sheet-collapsed #yd-sheet-wrap {
     transform: translateY(105%) !important;
@@ -9409,9 +9427,13 @@ if(false)(function(){
   body.yd-sheet-collapsed .hud-roll {
     margin-bottom: 54px !important;
   }
-  #panel, #yd-sheet-wrap {
+  #board, #panel, #yd-sheet-wrap {
     transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   }
+  body.yd-sheet-collapsed #board { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; }
+  body.yd-not-my-turn #roll { opacity: 0.55 !important; pointer-events: none !important; filter: grayscale(0.35) !important; }
+  body.yd-not-my-turn #cards { pointer-events: none !important; opacity: 0.78 !important; }
+  #yd-live-dice-banner { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 78px); z-index: 9980; display: none; padding: 6px 14px; border-radius: 999px; background: rgba(15,23,42,0.92); color: #fff; font: 800 12px/1.2 -apple-system,sans-serif; border: 1.5px solid rgba(255,255,255,0.22); box-shadow: 0 6px 18px rgba(0,0,0,0.28); white-space: nowrap; }
 </style>
 <script id="store-v76-sheet-handle-js">
 (() => {
@@ -9419,7 +9441,7 @@ if(false)(function(){
   let dragStartY = null;
 
   function findPanel(){
-    return document.getElementById("panel") || document.querySelector("#players")?.parentElement || null;
+    return document.getElementById("board") || document.querySelector("#players")?.parentElement || null;
   }
 
   function setCollapsed(next){
@@ -9494,6 +9516,115 @@ if(false)(function(){
   }
 
   setInterval(ensureControls, 300);
+})();
+</script>
+
+
+<script id="store-v77-turn-lock-and-dice-sync">
+(() => {
+  let lastActiveSlot = -1;
+  let lastDiceSig = "";
+  let lastKeepSig = "";
+
+  function ensureBanner(){
+    let b = document.getElementById("yd-live-dice-banner");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "yd-live-dice-banner";
+      document.body.appendChild(b);
+    }
+    return b;
+  }
+
+  function showBanner(text, ms){
+    const b = ensureBanner();
+    b.textContent = text;
+    b.style.display = "block";
+    if (b._t) clearTimeout(b._t);
+    if (ms) b._t = setTimeout(() => { b.style.display = "none"; }, ms);
+  }
+
+  function getActiveSlot(){
+    const pls = [...document.querySelectorAll("#players .pl")];
+    const idx = pls.findIndex(p => p.classList.contains("on"));
+    return idx >= 0 ? idx : 0;
+  }
+
+  function getName(slot){
+    const names = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : [];
+    return names[slot] || `P${slot + 1}`;
+  }
+
+  window.__ydV77OnRemoteRolling = (msg) => {
+    const slot = typeof msg.bySlot === "number" ? msg.bySlot : getActiveSlot();
+    showBanner(`🎲 ${getName(slot)}님이 굴리는 중…`, 2400);
+  };
+
+  window.__ydV77OnRemoteDice = (msg) => {
+    const slot = typeof msg.bySlot === "number" ? msg.bySlot : getActiveSlot();
+    const vals = (msg.values || []).filter(v => v >= 1 && v <= 6);
+    if (vals.length === 5) {
+      const dieIcons = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      showBanner(`${getName(slot)} 눈금: ${vals.map(v => dieIcons[v] + v).join("  ")}`, 0);
+    }
+  };
+
+  // Turn Lock + Outgoing Dice/Keep Sync
+  setInterval(() => {
+    const isOnline = !!(window.__ydOnlineActive && !window.__ydRoomWaiting && document.getElementById("players"));
+    if (!isOnline) {
+      document.body.classList.remove("yd-not-my-turn");
+      const b = document.getElementById("yd-live-dice-banner");
+      if (b) b.style.display = "none";
+      return;
+    }
+
+    const mySlot = typeof window.__ydV77GetMySlot === "function" ? window.__ydV77GetMySlot() : 0;
+    const activeSlot = getActiveSlot();
+    const isMyTurn = activeSlot === mySlot;
+
+    document.body.classList.toggle("yd-not-my-turn", !isMyTurn);
+
+    const tx = document.getElementById("rollTx");
+    const rb = document.getElementById("roll");
+    if (!isMyTurn) {
+      if (rb && !window.__ydV77RemoteRolling) rb.disabled = true;
+      if (tx && !/흔드는|구르는/.test(tx.textContent || "")) {
+        const want = `${getName(activeSlot)} 차례…`;
+        if (tx.textContent !== want) tx.textContent = want;
+      }
+    } else {
+      if (activeSlot !== lastActiveSlot) {
+        if (rb && tx && /차례…/.test(tx.textContent || "")) {
+          rb.disabled = false;
+          tx.textContent = "굴리기";
+        }
+        showBanner("내 차례예요! 주사위를 굴려 주세요 ✨", 1800);
+      }
+    }
+    lastActiveSlot = activeSlot;
+
+    // Broadcast my live dice values & kept state when it's MY turn!
+    if (isMyTurn && window.__ydBotDiceAPI && typeof window.__ydV77Pub === "function") {
+      try {
+        const st = window.__ydBotDiceAPI.state();
+        const vals = window.__ydBotDiceAPI.values() || [];
+        const kept = window.__ydBotDiceAPI.kept() || [];
+        if (st === "SELECTING" && vals.length === 5 && vals.every(v => v >= 1 && v <= 6)) {
+          const dSig = `${activeSlot}:${vals.join(",")}`;
+          if (dSig !== lastDiceSig) {
+            lastDiceSig = dSig;
+            window.__ydV77Pub({ type: "dice", values: vals, bySlot: mySlot });
+          }
+        }
+        const kSig = `${activeSlot}:${kept.join(",")}`;
+        if (kSig !== lastKeepSig && kept.length >= 0) {
+          lastKeepSig = kSig;
+          if (st === "SELECTING") window.__ydV77Pub({ type: "keep", kept, bySlot: mySlot });
+        }
+      } catch {}
+    }
+  }, 180);
 })();
 </script>
 
