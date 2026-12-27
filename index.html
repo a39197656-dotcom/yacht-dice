@@ -5589,6 +5589,29 @@ three/build/three.module.js:
     });
   }
 
+  window.__ydClearAllEquip = () => {
+    try {
+      if (shop) {
+        shop.equip = { glasses: "", hat: "", aura: "" };
+        if (typeof saveShop === "function") saveShop();
+      }
+      ["yd_shop_v13", "yd_shop_v11", "yd_store_v9"].forEach(k => {
+        const raw = localStorage.getItem(k);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d && typeof d === "object") {
+          d.equip = { glasses: "", hat: "", aura: "" };
+          d.equipped = { glasses: "", hat: "", aura: "", ribbon: "" };
+          d.eq = { glasses: "", hat: "", aura: "", ribbon: "" };
+          localStorage.setItem(k, JSON.stringify(d));
+        }
+      });
+      document.querySelectorAll("#yd-shop-figure .yd-3d-acc, #yd-shop-figure .yd-acc, #players .pl .yd-3d-acc, #players .pl .yd-acc").forEach(n => n.remove());
+      document.querySelectorAll("#players .pl .yd-mascot-wrap").forEach(w => { w.dataset.v60EqSig = "||"; });
+      if (typeof renderShopV13 === "function") renderShopV13();
+      if (typeof syncEquippedEverywhere === "function") syncEquippedEverywhere();
+    } catch {}
+  };
   window.__ydGetEqV13 = () => (shop && shop.equip) ? { ...shop.equip } : {};
   window.__ydApplyEqToWrap = (wrap) => {
     if (!wrap || !shop || !shop.equip) return;
@@ -8647,6 +8670,63 @@ three/build/three.module.js:
       if (changed) localStorage.setItem(k, JSON.stringify(d));
     });
   } catch {}
+})();
+</script>
+
+
+<style id="store-v63-reset-btn-style">
+  #yd-shop-reset-v63 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #yd-shop-reset-v63:active {
+    background: #f1f5f9;
+    transform: scale(0.97);
+  }
+</style>
+<script id="store-v63-reset-btn-js">
+(() => {
+  const ensureBtn = () => {
+    const bg = document.getElementById("yd-shop-bg");
+    if (!bg) return;
+    if (document.getElementById("yd-shop-reset-v63")) return;
+    const stats = document.getElementById("yd-shop-stats");
+    const preview = document.getElementById("yd-shop-preview");
+    const target = stats && stats.parentElement ? stats.parentElement : preview;
+    if (!target) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "yd-shop-reset-v63";
+    btn.textContent = "초기화 (다 벗기)";
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.__ydClearAllEquip === "function") {
+        window.__ydClearAllEquip();
+      }
+      // Also clear custom drag offsets if wanted? No, keep offsets, only unequip items!
+      btn.textContent = "초기화 완료!";
+      setTimeout(() => { btn.textContent = "초기화 (다 벗기)"; }, 1000);
+    };
+    if (stats) stats.insertAdjacentElement("afterend", btn);
+    else target.appendChild(btn);
+  };
+  ensureBtn();
+  setInterval(ensureBtn, 300);
 })();
 </script>
 
