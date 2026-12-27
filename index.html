@@ -6534,5 +6534,86 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<style id="store-v26-players-fix">
+  /* 100% FINAL FULL-WIDTH PLAYER BARS (zero right gap, zero clipped 0!) */
+  #players {
+    display: flex !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  #players .pl {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 32px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    column-gap: 6px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 0 12px 0 8px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #players .pl .yd-mascot-wrap,
+  #players .pl > img.yd-pl-mascot {
+    grid-column: 1 !important;
+    position: relative !important;
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 !important;
+  }
+  #players .pl .nm,
+  #players .pl .name,
+  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
+    grid-column: 2 !important;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+  }
+  #players .pl .sc,
+  #players .pl .score,
+  #players .pl > b {
+    grid-column: 3 !important;
+    position: static !important;
+    top: auto !important;
+    bottom: auto !important;
+    right: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 17px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+  /* Keep live turn dot tucked cleanly in top-right corner */
+  #players .pl.on::after {
+    top: 5px !important;
+    right: 5px !important;
+    width: 7px !important;
+    height: 7px !important;
+  }
+</style>
+
 </body>
 </html>
