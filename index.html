@@ -7631,6 +7631,8 @@ three/build/three.module.js:
 (function(){
   function getMyRealNick(){
     try {
+      const lk = (localStorage.getItem("yd_custom_nick_locked_v52") || "").trim();
+      if (lk) return lk;
       const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
       if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나") return String(m.names[0]).trim();
       const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
@@ -7705,7 +7707,7 @@ three/build/three.module.js:
     if (cat === "threes" && score >= 9) return 150 + score;
     // Save Choice for high totals or late game!
     if (cat === "choice") {
-      if (score >= 26) return 250 + score;
+      if (score >= 24) return 250 + score;
       if (openCount <= 3) return 190 + score;
       return Math.max(10, score - 20);
     }
@@ -8320,6 +8322,29 @@ three/build/three.module.js:
     hint.id = "yd-drag-hint";
     hint.textContent = "💡 안경·모자는 손가락으로 드래그해서 딱 맞게 움직일 수 있어요 (게임에도 자동 적용)";
     posBtn.insertAdjacentElement("afterend", hint);
+  }, 450);
+})();
+</script>
+
+
+<script id="store-v55-human-bot-notice">
+(() => {
+  // Subtle non-blocking mini toast inside #yd-online-badge when bot scores or rerolls (keeps UI clean!)
+  let lastBadgeTxt = "";
+  setInterval(() => {
+    const badge = document.getElementById("yd-online-badge");
+    if (!badge || !/SOLO|랜덤 봇/i.test(badge.textContent || "")) return;
+    if (!document.querySelector("#players .pl:nth-child(2).on, #players .pl:nth-child(2).cur")) return;
+    const ariaList = [...document.querySelectorAll("#cards .row[data-c]")].map(r => {
+      const m = (r.getAttribute("aria-label") || "").match(/예상\s*(\d+)점/);
+      return { cat: r.getAttribute("data-c") || "", score: m ? parseInt(m[1], 10) : -1 };
+    });
+    const best = ariaList.find(x => (x.cat === "yacht" && x.score === 50) || (x.cat === "lstraight" && x.score >= 30) || (x.cat === "fullhouse" && x.score >= 22) || (x.cat === "fourkind" && x.score >= 20) || (x.cat === "sstraight" && x.score >= 15));
+    const want = best ? "SOLO · 봇 유리한 패 확보!" : "SOLO · vs 랜덤 봇";
+    if (want !== lastBadgeTxt) {
+      lastBadgeTxt = want;
+      if (badge.textContent !== want) badge.textContent = want;
+    }
   }, 450);
 })();
 </script>
