@@ -8955,7 +8955,7 @@ three/build/three.module.js:
     if (stEl && !stEl.dataset.v72) {
       stEl.dataset.v72 = "1";
       const tag = document.createElement("div");
-      tag.textContent = "온라인 버전: v72 (양쪽 폰 동일 버전 권장)";
+      tag.textContent = "온라인 버전: v74 (P2P 단일 엔진 · 양쪽 동일 버전)";
       tag.style.cssText = "font-size:10px;color:#94a3b8;margin-top:4px;text-align:center;";
       stEl.insertAdjacentElement("afterend", tag);
     }
@@ -8971,7 +8971,7 @@ three/build/three.module.js:
   const stamp = () => {
     const els = document.querySelectorAll("div");
     els.forEach(el => {
-      if (el.textContent && el.textContent.includes("온라인 버전: v72")) {
+      if (el.children.length === 0 && el.textContent && el.textContent.includes("온라인 버전: v72")) {
         el.textContent = "온라인 버전: v73 (P2P 단일 엔진 · 양쪽 동일 버전)";
       }
     });
