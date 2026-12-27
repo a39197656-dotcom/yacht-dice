@@ -7888,5 +7888,77 @@ three/build/three.module.js:
   #players .pl .yd-mascot-wrap[data-av="1"] > img[data-acc-id="wizard_hat"] { width: 64% !important; }
 </style>
 
+
+<style id="store-v48-video-fixes">
+  /* 1. Move BGM button to TOP-RIGHT so it NEVER overlaps "1 / 12 라운드"! */
+  #yd-bgm-btn {
+    left: auto !important;
+    right: 92px !important;
+    top: 10px !important;
+  }
+
+  /* 2. Waiting room pill ONLY on game board (never floating over lobby "야추 다이스" title!) */
+  body:not(.playing) #yd-top-room-pill.hide-on-lobby {
+    display: none !important;
+  }
+
+  /* 3. Pull beanie & cap slightly lower onto forehead (from user screen recording!) */
+  #yd-shop-figure > img[data-acc-id="h_beanie"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="h_beanie"] {
+    bottom: 67% !important;
+    width: 48% !important;
+  }
+  #yd-shop-figure > img[data-acc-id="h_cap"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="h_cap"] {
+    bottom: 69% !important;
+    width: 50% !important;
+  }
+  /* Glasses slight downward nudge (+3% lower = right across penguin/duck/puppy/dino pupils!) */
+  #yd-shop-figure[data-av="0"] > .yd-3d-glasses,
+  #players .pl .yd-mascot-wrap[data-av="0"] > .yd-3d-glasses { top: 32.5% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-glasses,
+  #players .pl .yd-mascot-wrap[data-av="2"] > .yd-3d-glasses { top: 32.5% !important; }
+</style>
+
+<script id="store-v48-waiting-and-lobby-fix">
+(() => {
+  const fixAll = () => {
+    const waiting = document.body.classList.contains("yd-room-waiting");
+    const pill = document.getElementById("yd-top-room-pill");
+    const lobby = document.getElementById("lobby");
+    const lobbyVisible = lobby && lobby.style.display !== "none" && lobby.offsetParent !== null && getComputedStyle(lobby).visibility !== "hidden" && parseFloat(getComputedStyle(lobby).opacity || "1") > 0.2;
+
+    if (waiting) {
+      // Force ALL non-host slots (P2, P3, P4) to display "대기 중..." — never "랜덤 봇", never "P3", never "P4"!
+      document.querySelectorAll("#players .pl").forEach((pl, idx) => {
+        if (idx === 0) return;
+        const b = pl.querySelector("b");
+        if (b && b.textContent.trim() !== "대기 중...") {
+          const cur = b.textContent.trim();
+          if (!cur || /^P[2-4]$/i.test(cur) || cur.includes("랜덤") || cur.includes("봇") || cur.includes("상대")) {
+            b.textContent = "대기 중...";
+          }
+        }
+      });
+
+      // If user clicked 방 만들기 and is STILL stuck on lobby (seen on 2P room 1863 in video!), force enter the board!
+      if (lobbyVisible) {
+        const st = document.getElementById("st");
+        if (st && typeof window.__ydRebuildBoard === "function") {
+          try { st.click(); } catch (e) {}
+        }
+      }
+    }
+
+    // Never let pill cover the lobby logo!
+    if (pill) {
+      if (lobbyVisible) pill.classList.add("hide-on-lobby");
+      else pill.classList.remove("hide-on-lobby");
+    }
+  };
+  setInterval(fixAll, 250);
+})();
+</script>
+
 </body>
 </html>
