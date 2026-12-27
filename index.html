@@ -760,6 +760,36 @@ td:first-child{font:700 14.5px var(--serif);white-space:nowrap;padding-right:14p
   .yd-aura-royal  { border: 3px solid #f59e0b; box-shadow: 0 0 18px rgba(245,158,11,.95), inset 0 0 10px rgba(254,240,138,.8); }
 </style>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+<style id="store-v24-css">
+  /* Hide WebSocket server URL input box completely! Zero server setup! */
+  #yd-server-input,
+  label[for="yd-server-input"],
+  #yd-online-bg .yd-ws-wrap { display: none !important; }
+  #yd-p2p-box {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #yd-p2p-code-card {
+    padding: 14px; border-radius: 14px;
+    background: #fffbeb; border: 2px dashed #d97706;
+    text-align: center;
+  }
+  #yd-p2p-code {
+    font: 900 32px/1.1 "SF Mono", Consolas, monospace;
+    letter-spacing: 6px; color: #92400e; margin: 6px 0;
+  }
+  #yd-p2p-status {
+    font: 700 13px/1.3 -apple-system, sans-serif;
+    color: #334155; text-align: center; padding: 6px;
+  }
+  #yd-p2p-copy {
+    padding: 8px 14px; border-radius: 999px; border: none;
+    background: #d97706; color: #fff; font: 800 12.5px/1 -apple-system, sans-serif;
+    cursor: pointer;
+  }
+</style>
+
 </head>
 <body>
 <div id="app" data-s="home">
@@ -5123,7 +5153,7 @@ three/build/three.module.js:
 
     // Wrap P1 mascot in scoreboard with live accessories!
     const p0Img = document.querySelector("#players .pl[data-p='0'] .yd-pl-mascot");
-    if (p0Img) {
+    if (p0Img && !p0Img.dataset.ydWrapped) { p0Img.dataset.ydWrapped = "1";
       let wrap = p0Img.parentElement;
       if (!p0Img.closest(".yd-mascot-wrap")) {
         wrap = document.createElement("span");
@@ -5586,7 +5616,7 @@ three/build/three.module.js:
 
   function syncPlayer0Acc(){
     const p0Img = document.querySelector("#players .pl[data-p='0'] .yd-pl-mascot");
-    if (!p0Img) return;
+    if (!p0Img || p0Img.dataset.ydWrapped) return; p0Img.dataset.ydWrapped = "1";
     let wrap = p0Img.parentElement;
     if (!p0Img.closest(".yd-mascot-wrap")) {
       wrap = document.createElement("span");
@@ -6253,6 +6283,197 @@ three/build/three.module.js:
       }
     });
   }, 300);
+})();
+</script>
+
+
+<script id="store-v24-peerjs">
+(function(){
+  const PREFIX = "yd3d-v24-";
+  let peer = null;
+  let conns = []; // host holds guest connections; guest holds [hostConn]
+  let isHost = false;
+  let mySlot = 0;
+  let roomCode = "";
+  let targetPlayers = 2;
+
+  function genCode(){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 4; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  function setStatus(msg){
+    const el = document.getElementById("yd-p2p-status");
+    if (el) el.textContent = msg;
+  }
+
+  function broadcast(msg){
+    conns.forEach(c => { try { if (c.open) c.send(msg); } catch {} });
+  }
+
+  function startSyncedMatch(names, count){
+    const obg = document.getElementById("yd-online-bg");
+    if (obg) obg.classList.remove("open");
+    if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
+    const y = window.__yacht;
+    if (y && y.G) {
+      y.G.names = names;
+      y.G.scores = Array.from({length: count}, () => ({}));
+      y.G.cur = 0; y.G.first = 0;
+    }
+    if (window.__ydBypassStart) window.__ydBypassStart();
+    const st = document.getElementById("st") || document.getElementById("ng");
+    if (st) st.click();
+    setTimeout(() => { const go = document.querySelector(".sheet .go"); if (go) go.click(); }, 150);
+    setTimeout(() => {
+      const go2 = document.querySelector(".sheet .go");
+      if (go2 && window.__yacht && window.__yacht.G && window.__yacht.G.screen !== "game") go2.click();
+    }, 360);
+    setTimeout(() => {
+      if (window.__yacht && window.__yacht.G) {
+        window.__yacht.G.names = names;
+      }
+      const badge = document.getElementById("yd-online-badge");
+      if (badge) {
+        badge.textContent = `ONLINE ${roomCode} · P${mySlot+1}`;
+        badge.classList.add("show");
+      }
+    }, 520);
+  }
+
+  function handleMessage(data){
+    if (!data || !data.type) return;
+    const y = window.__yacht;
+    if (data.type === "start") {
+      startSyncedMatch(data.names, data.count);
+      return;
+    }
+    if (!y || !y.G) return;
+    if (data.type === "score" && y.tryScore) {
+      y.tryScore(data.cat, true);
+    } else if (data.type === "roll" && y.autoRoll) {
+      y.autoRoll(true);
+    } else if (data.type === "sync_state") {
+      y.G.scores = data.scores;
+      y.G.cur = data.cur;
+      if (data.names) y.G.names = data.names;
+    }
+  }
+
+  function upgradeOnlineModalUI(){
+    const obg = document.getElementById("yd-online-bg");
+    if (!obg || document.getElementById("yd-p2p-box")) return;
+    const inner = obg.querySelector(".yd-modal-scroll") || obg.querySelector(".yd-modal");
+    if (!inner) return;
+    // Hide legacy WebSocket elements
+    inner.querySelectorAll("input, label, p, div").forEach(el => {
+      if ((el.textContent || "").includes("wss://") || (el.textContent || "").includes("WebSocket") || (el.placeholder || "").includes("wss://")) {
+        if (el.tagName !== "DIV" || el.children.length <= 2) el.style.display = "none";
+      }
+    });
+    const box = document.createElement("div");
+    box.id = "yd-p2p-box";
+    box.innerHTML = `
+      <div style="font-size:12.5px;color:#059669;font-weight:800;text-align:center;">✓ 서버 주소 입력 필요 없음! 무료 직통 P2P 연결</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;" id="yd-p2p-cnt">
+        <button type="button" class="yd-chip on" data-cnt="2">2인방</button>
+        <button type="button" class="yd-chip" data-cnt="3">3인방</button>
+        <button type="button" class="yd-chip" data-cnt="4">4인방</button>
+      </div>
+      <button type="button" id="yd-p2p-host" class="yd-btn-pri" style="width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;font-weight:800;cursor:pointer;">방 만들기 (4자리 코드 발급)</button>
+      <div id="yd-p2p-code-card" style="display:none;">
+        <div style="font-size:12px;font-weight:700;color:#78350f;">친구에게 이 코드를 알려주세요</div>
+        <div id="yd-p2p-code">----</div>
+        <button type="button" id="yd-p2p-copy">코드 복사</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <input id="yd-p2p-join-input" class="yd-input" type="text" maxlength="4" placeholder="4자리 코드 (예: AB3K)" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:3px;" />
+        <button type="button" id="yd-p2p-join" class="yd-btn-sec" style="flex:0 0 88px;border-radius:11px;border:none;background:#1f1f1f;color:#fff;font-weight:800;cursor:pointer;">입장</button>
+      </div>
+      <div id="yd-p2p-status">방을 만들거나 친구의 4자리 코드를 입력해 주세요.</div>
+    `;
+    inner.prepend(box);
+
+    // Hide old duplicate create/join buttons inside the modal
+    const oldCreate = document.getElementById("yd-create-room-btn");
+    if (oldCreate) oldCreate.style.display = "none";
+    const oldJoin = document.getElementById("yd-join-room-btn");
+    if (oldJoin) oldJoin.style.display = "none";
+    const oldCodeInp = document.getElementById("yd-room-code-input");
+    if (oldCodeInp && oldCodeInp.parentElement) oldCodeInp.parentElement.style.display = "none";
+    const oldSeg = document.getElementById("yd-online-cnt-seg");
+    if (oldSeg && oldSeg.parentElement) oldSeg.parentElement.style.display = "none";
+
+    box.querySelectorAll("#yd-p2p-cnt button").forEach(b => {
+      b.onclick = () => {
+        targetPlayers = Number(b.dataset.cnt) || 2;
+        box.querySelectorAll("#yd-p2p-cnt button").forEach(x => x.classList.toggle("on", x === b));
+      };
+    });
+
+    document.getElementById("yd-p2p-copy").onclick = () => {
+      try { navigator.clipboard.writeText(roomCode); } catch {}
+      document.getElementById("yd-p2p-copy").textContent = "복사 완료!";
+      setTimeout(() => { document.getElementById("yd-p2p-copy").textContent = "코드 복사"; }, 1600);
+    };
+
+    document.getElementById("yd-p2p-host").onclick = () => {
+      if (typeof Peer === "undefined") { setStatus("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
+      roomCode = genCode();
+      isHost = true; mySlot = 0; conns = [];
+      const myNick = (window.__yacht && window.__yacht.G && window.__yacht.G.nick) || "방장";
+      const roomNames = [myNick];
+      document.getElementById("yd-p2p-code").textContent = roomCode;
+      document.getElementById("yd-p2p-code-card").style.display = "block";
+      setStatus(`방 [${roomCode}] 생성 중...`);
+      try { if (peer) peer.destroy(); } catch {}
+      peer = new Peer(PREFIX + roomCode);
+      peer.on("open", () => setStatus(`대기 중 (1/${targetPlayers}명) · 코드: ${roomCode}`));
+      peer.on("connection", conn => {
+        conns.push(conn);
+        conn.on("data", data => {
+          if (data && data.type === "hello") {
+            const gName = data.name || `친구${conns.length}`;
+            roomNames.push(gName);
+            setStatus(`연결됨 (${roomNames.length}/${targetPlayers}명)`);
+            if (roomNames.length >= targetPlayers) {
+              broadcast({ type: "start", names: roomNames, count: targetPlayers });
+              startSyncedMatch(roomNames, targetPlayers);
+            }
+          } else {
+            broadcast(data);
+            handleMessage(data);
+          }
+        });
+      });
+      peer.on("error", err => setStatus("연결 오류: " + (err.type || err.message || "다시 시도해 주세요.")));
+    };
+
+    document.getElementById("yd-p2p-join").onclick = () => {
+      const code = (document.getElementById("yd-p2p-join-input").value || "").trim().toUpperCase();
+      if (code.length !== 4) { setStatus("4자리 코드를 정확히 입력해 주세요."); return; }
+      if (typeof Peer === "undefined") { setStatus("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
+      roomCode = code; isHost = false; mySlot = 1; conns = [];
+      const myNick = (window.__yacht && window.__yacht.G && window.__yacht.G.nick) || "친구";
+      setStatus(`방 [${code}]에 접속 중...`);
+      try { if (peer) peer.destroy(); } catch {}
+      peer = new Peer();
+      peer.on("open", () => {
+        const conn = peer.connect(PREFIX + code);
+        conns = [conn];
+        conn.on("open", () => {
+          setStatus(`방 [${code}] 입장 완료! 시작 대기 중...`);
+          conn.send({ type: "hello", name: myNick });
+        });
+        conn.on("data", data => handleMessage(data));
+      });
+      peer.on("error", () => setStatus(`방 [${code}]을 찾을 수 없어요. 코드를 다시 확인해 주세요!`));
+    };
+  }
+
+  setInterval(upgradeOnlineModalUI, 400);
 })();
 </script>
 
