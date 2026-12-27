@@ -5125,7 +5125,7 @@ three/build/three.module.js:
     const p0Img = document.querySelector("#players .pl[data-p='0'] .yd-pl-mascot");
     if (p0Img) {
       let wrap = p0Img.parentElement;
-      if (!wrap.classList.contains("yd-mascot-wrap")) {
+      if (!p0Img.closest(".yd-mascot-wrap")) {
         wrap = document.createElement("span");
         wrap.className = "yd-mascot-wrap";
         wrap.style.cssText = "width:28px;height:28px;order:-1;";
@@ -5588,7 +5588,7 @@ three/build/three.module.js:
     const p0Img = document.querySelector("#players .pl[data-p='0'] .yd-pl-mascot");
     if (!p0Img) return;
     let wrap = p0Img.parentElement;
-    if (!wrap.classList.contains("yd-mascot-wrap")) {
+    if (!p0Img.closest(".yd-mascot-wrap")) {
       wrap = document.createElement("span");
       wrap.className = "yd-mascot-wrap";
       wrap.style.cssText = "width:30px;height:30px;order:-1;";
@@ -6148,6 +6148,111 @@ three/build/three.module.js:
       setTimeout(() => { if (window.__ydRenderShopV13) window.__ydRenderShopV13(); }, 0);
     }
   }, false);
+})();
+</script>
+
+
+<style id="store-v23-css">
+  /* NUCLEAR CLEAN 3-COLUMN GRID: impossible to overlap, jump up, or wrap vertically! */
+  #players {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow: visible !important;
+  }
+  #players .pl {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 5px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 8px 0 6px !important;
+    overflow: hidden !important;
+    min-width: 0 !important;
+  }
+  /* Col 1: Mascot cleanly contained at 30x30 (3D accessories stay inside!) */
+  #players .pl .yd-mascot-wrap,
+  #players .pl > img.yd-pl-mascot {
+    grid-column: 1 !important;
+    position: relative !important;
+    display: block !important;
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    flex: none !important;
+    overflow: visible !important;
+    order: 0 !important;
+  }
+  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
+    position: relative !important;
+    width: 30px !important;
+    height: 30px !important;
+    object-fit: contain !important;
+    display: block !important;
+    z-index: 2 !important;
+  }
+  /* Nested wrappers safety: NEVER compound! */
+  #players .pl .yd-mascot-wrap .yd-mascot-wrap {
+    position: static !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: contents !important;
+  }
+  /* Col 2: Nickname ALWAYS single horizontal line, shrink-to-fit inside cell! */
+  #players .pl .nm,
+  #players .pl .name,
+  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
+    grid-column: 2 !important;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: keep-all !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  /* Col 3: Score cleanly pinned right! */
+  #players .pl .sc,
+  #players .pl .score,
+  #players .pl > b {
+    grid-column: 3 !important;
+    position: static !important;
+    margin: 0 !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+  }
+</style>
+<script id="store-v23-js">
+(function(){
+  // Self-healing cleanup: unwrap any duplicate nested .yd-mascot-wrap immediately!
+  setInterval(() => {
+    document.querySelectorAll("#players .pl .yd-mascot-wrap .yd-mascot-wrap").forEach(inner => {
+      const parent = inner.parentElement;
+      if (parent) {
+        while (inner.firstChild) parent.appendChild(inner.firstChild);
+        inner.remove();
+      }
+    });
+    // Also remove any duplicate text clones if somehow duplicated inside .pl
+    document.querySelectorAll("#players .pl").forEach(pl => {
+      const wraps = pl.querySelectorAll(":scope > .yd-mascot-wrap");
+      if (wraps.length > 1) {
+        for (let i = 1; i < wraps.length; i++) wraps[i].remove();
+      }
+    });
+  }, 300);
 })();
 </script>
 
