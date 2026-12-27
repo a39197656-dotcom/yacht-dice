@@ -5591,6 +5591,11 @@ three/build/three.module.js:
     });
   }
 
+  window.__ydGetEqV13 = () => (shop && shop.equip) ? { ...shop.equip } : {};
+  window.__ydApplyEqToWrap = (wrap) => {
+    if (!wrap || !shop || !shop.equip) return;
+    renderAcc3D(wrap, shop.equip);
+  };
   window.__ydRenderShopV13 = renderShopV13;
   function renderShopV13(){
     const fig = document.getElementById("yd-shop-figure");
@@ -8574,6 +8579,27 @@ three/build/three.module.js:
   };
   attach();
   setInterval(attach, 300);
+})();
+</script>
+
+
+<script id="store-v60-p1-acc-sync">
+(() => {
+  const syncP1 = () => {
+    const wrap = document.querySelector("#players .pl:first-child .yd-mascot-wrap, #players .pl[data-p='0'] .yd-mascot-wrap");
+    if (!wrap || !wrap.querySelector("img.yd-pl-mascot")) return;
+    if (typeof window.__ydGetEqV13 !== "function" || typeof window.__ydApplyEqToWrap !== "function") return;
+    const eq = window.__ydGetEqV13();
+    const sig = [eq.glasses || "", eq.hat || "", eq.aura || ""].join("|");
+    // Only redraw if equip signature changed OR overlays were wiped/missing!
+    const hasExpected = (!eq.glasses || wrap.querySelector('.yd-3d-glasses'))
+                     && (!eq.hat || wrap.querySelector('.yd-3d-hat'))
+                     && (!eq.aura || wrap.querySelector('.yd-3d-ribbon, .yd-acc-aura'));
+    if (wrap.dataset.v60EqSig === sig && hasExpected) return;
+    wrap.dataset.v60EqSig = sig;
+    window.__ydApplyEqToWrap(wrap);
+  };
+  setInterval(syncP1, 300);
 })();
 </script>
 
