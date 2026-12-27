@@ -5504,8 +5504,6 @@ three/build/three.module.js:
     { id:"h_beanie",    cat:"hat", name:"포근 니트 비니",    price:0,  tier:"입문",   slot:"yd-3d-hat" },
     { id:"h_bucket",    cat:"hat", name:"민트 버킷햇",       price:0, tier:"인기",   slot:"yd-3d-hat" },
     { id:"h_straw",     cat:"hat", name:"여름 밀짚모자",     price:0, tier:"인기",   slot:"yd-3d-hat" },
-    { id:"h_bear",      cat:"hat", name:"곰돌이 귀 머리띠",  price:0, tier:"레어",   slot:"yd-3d-hat" },
-    { id:"h_bunny",     cat:"hat", name:"토끼 귀 머리띠",    price:0, tier:"레어",   slot:"yd-3d-hat" },
     { id:"headset",     cat:"hat", name:"게이머 헤드셋",     price:0, tier:"에픽",   slot:"yd-3d-headset" },
     { id:"wizard_hat",  cat:"hat", name:"별빛 마법모자",     price:0, tier:"에픽",   slot:"yd-3d-hat" },
     { id:"crown",       cat:"hat", name:"황금 로열 왕관",    price:0, tier:"전설",   slot:"yd-3d-hat" },
@@ -8630,6 +8628,25 @@ three/build/three.module.js:
     window.__ydApplyEqToWrap(wrap);
   };
   setInterval(syncP1, 300);
+})();
+</script>
+
+
+<script id="store-v62-remove-headbands">
+(() => {
+  try {
+    const banned = new Set(["h_bear", "h_bunny"]);
+    ["yd_shop_v13", "yd_shop_v11", "yd_store_v9"].forEach(k => {
+      const raw = localStorage.getItem(k);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      let changed = false;
+      if (d && d.equip && banned.has(d.equip.hat)) { d.equip.hat = ""; changed = true; }
+      if (d && d.eq && banned.has(d.eq.hat)) { d.eq.hat = ""; changed = true; }
+      if (d && d.equipped && banned.has(d.equipped.hat)) { d.equipped.hat = ""; changed = true; }
+      if (changed) localStorage.setItem(k, JSON.stringify(d));
+    });
+  } catch {}
 })();
 </script>
 
