@@ -7960,5 +7960,61 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<script id="store-v51-default-user-nicks">
+(() => {
+  const DEFAULT_NAMES = ["user1", "user2", "user3", "user4"];
+
+  // Helper: pick first unused user1..user4 given existing names list
+  window.__ydPickUniqueUserNick = (existing) => {
+    const used = new Set((existing || []).map(x => String(x || "").trim().toLowerCase()));
+    for (const n of DEFAULT_NAMES) {
+      if (!used.has(n)) return n;
+    }
+    return "user" + ((existing ? existing.length : 0) + 1);
+  };
+
+  // On very first visit (if no custom nick saved, or still "나" / legacy placeholder), assign "user1"
+  try {
+    const raw = localStorage.getItem("yd_store_v9");
+    const st = raw ? JSON.parse(raw) : {};
+    const cur = String(st.nick || "").trim();
+    if (!cur || cur === "나" || cur === "플레이어" || cur === "플레이어 1" || cur === "P1") {
+      st.nick = "user1";
+      localStorage.setItem("yd_store_v9", JSON.stringify(st));
+    }
+  } catch (e) {}
+
+  // Keep player slot defaults clean: if not waiting and a slot still shows generic "P2"/"P3"/"P4"/"나", replace with user1..user4
+  setInterval(() => {
+    if (document.body.classList.contains("yd-room-waiting")) return;
+    if (Array.isArray(window.__ydOnlineNames) && window.__ydOnlineNames.length > 0) {
+      // Ensure no duplicate generic names in online rooms
+      const seen = new Set();
+      for (let i = 0; i < window.__ydOnlineNames.length; i++) {
+        let nm = String(window.__ydOnlineNames[i] || "").trim();
+        if (!nm || nm === "나" || /^P[1-4]$/i.test(nm) || seen.has(nm.toLowerCase())) {
+          if (nm === "대기 중...") continue;
+          const next = window.__ydPickUniqueUserNick([...seen]);
+          window.__ydOnlineNames[i] = next;
+          nm = next;
+        }
+        seen.add(nm.toLowerCase());
+      }
+    }
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const b = pl.querySelector(":scope > b");
+      if (!b) return;
+      const t = b.textContent.trim();
+      if (i === 0 && (!t || t === "나" || t === "P1" || t === "플레이어 1")) {
+        b.textContent = "user1";
+      } else if (i > 0 && /^P[2-4]$/i.test(t)) {
+        b.textContent = "user" + (i + 1);
+      }
+    });
+  }, 400);
+})();
+</script>
+
 </body>
 </html>
