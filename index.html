@@ -8270,7 +8270,7 @@ three/build/three.module.js:
   setInterval(() => {
     const locked = getLocked();
     if (!locked) return;
-    if (Array.isArray(window.__ydOnlineNames) && window.__ydOnlineNames.length > 0) {
+    if (!window.__ydOnlineActive && Array.isArray(window.__ydOnlineNames) && window.__ydOnlineNames.length > 0) {
       if (window.__ydOnlineNames[0] !== locked) window.__ydOnlineNames[0] = locked;
     }
     const p1b = document.querySelector("#players .pl:first-child > b");
@@ -8340,7 +8340,7 @@ three/build/three.module.js:
     const locked = getLocked();
     if (!locked) return;
     const p1b = document.querySelector("#players .pl:first-child > b");
-    if (p1b && p1b.textContent !== locked) {
+    if (!window.__ydOnlineActive && p1b && p1b.textContent !== locked) {
       p1b.textContent = locked;
     }
   };
@@ -8882,5 +8882,43 @@ three/build/three.module.js:
 </script>
 
 <style id="store-v70-lock-pl-click">#players .pl{pointer-events:none!important;cursor:default!important;}</style>
+
+<style id="store-v71-online-roll-fix">
+  body:not(.yd-room-waiting) #roll {
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  body:not(.yd-room-waiting) #cards {
+    pointer-events: auto !important;
+    opacity: 1 !important;
+  }
+</style>
+<script id="store-v71-online-guard">
+(() => {
+  setInterval(() => {
+    if (!window.__ydOnlineActive) return;
+    const names = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : [];
+    const waiting = !!window.__ydRoomWaiting;
+    if (!waiting) {
+      document.body.classList.remove("yd-room-waiting");
+      const rb = document.getElementById("roll");
+      if (rb && /대기 중/.test(rb.textContent || "")) {
+        rb.disabled = false;
+        rb.textContent = "굴리기";
+      }
+    }
+    if (names.length > 0) {
+      document.querySelectorAll("#players .pl").forEach((pl, i) => {
+        const b = pl.querySelector(":scope > b");
+        if (!b) return;
+        const want = names[i] || (waiting ? "대기 중..." : `P${i+1}`);
+        if (b.textContent !== want) b.textContent = want;
+      });
+    }
+  }, 200);
+})();
+</script>
+
 </body>
 </html>
