@@ -8016,5 +8016,76 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<script id="store-v52-persist-custom-nick">
+(() => {
+  const LOCK_KEY = "yd_custom_nick_locked_v52";
+  const getLocked = () => {
+    try { return (localStorage.getItem(LOCK_KEY) || "").trim(); } catch (e) { return ""; }
+  };
+  const setLocked = (v) => {
+    const clean = String(v || "").trim().slice(0, 14);
+    if (!clean) return;
+    try {
+      localStorage.setItem(LOCK_KEY, clean);
+      // Mirror into legacy store key so all modules agree
+      const raw = localStorage.getItem("yd_store_v9");
+      const st = raw ? JSON.parse(raw) : {};
+      st.nick = clean;
+      localStorage.setItem("yd_store_v9", JSON.stringify(st));
+    } catch (e) {}
+  };
+
+  // Seed LOCK_KEY from existing saved custom nick if present
+  try {
+    if (!getLocked()) {
+      const raw = localStorage.getItem("yd_store_v9");
+      const st = raw ? JSON.parse(raw) : {};
+      const cur = String(st.nick || "").trim();
+      if (cur && cur !== "나" && cur !== "user1" && cur !== "플레이어" && cur !== "플레이어 1" && cur !== "P1") {
+        setLocked(cur);
+      }
+    }
+  } catch (e) {}
+
+  // Capture ANY nickname edit by the user (profile modal, lobby, setup sheet) and permanently lock it
+  document.addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (!t || t.tagName !== "INPUT") return;
+    const id = (t.id || "").toLowerCase();
+    const ph = (t.placeholder || "").toLowerCase();
+    if (id.includes("nick") || id === "p1" || id === "g0" || ph.includes("닉네임")) {
+      setLocked(t.value);
+    }
+  }, true);
+  document.addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (!t || t.tagName !== "INPUT") return;
+    const id = (t.id || "").toLowerCase();
+    const ph = (t.placeholder || "").toLowerCase();
+    if (id.includes("nick") || id === "p1" || id === "g0" || ph.includes("닉네임")) {
+      setLocked(t.value);
+    }
+  }, true);
+
+  // Enforce locked custom nick on P1 slot & sync input fields so it stays fixed until user edits again!
+  setInterval(() => {
+    const locked = getLocked();
+    if (!locked) return;
+    if (Array.isArray(window.__ydOnlineNames) && window.__ydOnlineNames.length > 0) {
+      if (window.__ydOnlineNames[0] !== locked) window.__ydOnlineNames[0] = locked;
+    }
+    const p1b = document.querySelector("#players .pl:first-child > b");
+    if (p1b && p1b.textContent !== locked) p1b.textContent = locked;
+    ["#yd-nick-in", "#p1", "#g0"].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el && document.activeElement !== el && el.value !== locked) {
+        el.value = locked;
+      }
+    });
+  }, 350);
+})();
+</script>
+
 </body>
 </html>
