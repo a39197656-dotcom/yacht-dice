@@ -7638,6 +7638,19 @@ three/build/three.module.js:
     });
   }, 300);
 
+
+  // Auto-confirm "0점으로 기록할까요?" popup during BOT turn so it NEVER asks the user!
+  setInterval(() => {
+    if (!isSoloActive() || !isBotTurn()) return;
+    document.querySelectorAll("[role=dialog], .sheet, .modal").forEach(dlg => {
+      const txt = (dlg.textContent || "").trim();
+      if (/0점|기록할까요/.test(txt)) {
+        const okBtn = [...dlg.querySelectorAll("button")].find(b => /기록|확인|예|OK/.test((b.textContent || "").trim()) && !/취소|아니/.test((b.textContent || "").trim()));
+        if (okBtn) okBtn.click();
+      }
+    });
+  }, 200);
+
   // Smart Yacht AI Bot for SOLO mode
   let busy = false;
   let botRerolls = 0;
