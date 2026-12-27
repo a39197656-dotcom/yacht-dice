@@ -6026,5 +6026,79 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<style id="store-v21-css">
+  /* REAL IDs discovered by live browser inspection! */
+  #yd-cnt-seg, #yd-pcount-bar, #yd-home-strip, #yd-coin-bar, #yd-mode-row, #yd-online-cta, #ct {
+    display: none !important;
+  }
+  /* Guarantee start button (#st) is crisp full-width burgundy CTA */
+  #st { display: block !important; width: 100% !important; }
+  /* Guarantee modals always sit above everything when open */
+  #yd-start-flow-bg.open, #yd-pcount-flow-bg.open, #yd-online-bg.open, #yd-shop-bg.open {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 10060 !important;
+  }
+</style>
+<script id="store-v21-js">
+(function(){
+  let allowStartBypass = false;
+  window.__ydBypassStart = () => {
+    allowStartBypass = true;
+    setTimeout(() => { allowStartBypass = false; }, 1200);
+  };
+
+  function interceptStart(e){
+    const btn = e.target && e.target.closest && e.target.closest("#st, #ng");
+    if (!btn) return;
+    if (allowStartBypass) {
+      allowStartBypass = false;
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    const sf = document.getElementById("yd-start-flow-bg");
+    if (sf) sf.classList.add("open");
+  }
+
+  // Intercept REAL button IDs (#st and #ng) in capture phase!
+  document.addEventListener("pointerdown", interceptStart, true);
+  document.addEventListener("click", interceptStart, true);
+
+  // Override 혼자하기 button inside modal to trigger REAL #st cleanly (zero stuck screen!)
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#yd-pick-solo")) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      document.getElementById("yd-start-flow-bg").classList.remove("open");
+      if (window.__ydRebuildBoard) window.__ydRebuildBoard(2);
+      const y = window.__yacht;
+      const myNick = (y && y.G && y.G.nick) || "나";
+      window.__ydBypassStart();
+      const realStart = document.getElementById("st") || document.getElementById("ng");
+      if (realStart) realStart.click();
+      // Auto-advance nickname/setup sheets cleanly into actual game vs 랜덤 봇
+      setTimeout(() => {
+        const nickNext = document.querySelector(".sheet .go");
+        if (nickNext) nickNext.click();
+      }, 150);
+      setTimeout(() => {
+        const go2 = document.querySelector(".sheet .go");
+        if (go2 && window.__yacht && window.__yacht.G && window.__yacht.G.screen !== "game") go2.click();
+      }, 360);
+      setTimeout(() => {
+        if (window.__yacht && window.__yacht.G) {
+          window.__yacht.G.names = [myNick, "랜덤 봇"];
+        }
+        const badge = document.getElementById("yd-online-badge");
+        if (badge) { badge.textContent = "SOLO · vs 랜덤 봇"; badge.classList.add("show"); }
+      }, 500);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
