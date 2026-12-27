@@ -7436,7 +7436,8 @@ three/build/three.module.js:
     if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
     if (window.__ydBypassStart) window.__ydBypassStart();
     const st = document.getElementById("st") || document.getElementById("ng");
-    if (st && !document.querySelector("#players .pl")) st.click();
+    const onLobby = !!(st && st.offsetParent !== null && getComputedStyle(st).display !== "none");
+    if (onLobby) st.click();
     setTimeout(() => { const go = document.querySelector(".sheet .go"); if (go) go.click(); }, 180);
     setTimeout(() => {
       if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
@@ -7502,10 +7503,15 @@ three/build/three.module.js:
       setSt(`방 [${roomCode41}] 생성 중...`);
       try { if (peer41) peer41.destroy(); } catch {}
       peer41 = new Peer(PREFIX + roomCode41, {
+        debug: 1,
+        host: "0.peerjs.com",
+        port: 443,
+        secure: true,
+        path: "/",
         config: { iceServers: [
           { urls: "stun:stun.l.google.com:19302" },
           { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" }
+          { urls: "stun:global.stun.twilio.com:3478" }
         ]}
       });
       peer41.on("open", () => {
@@ -7564,10 +7570,15 @@ three/build/three.module.js:
       setSt(`방 [${code}] 연결 중...`);
       try { if (peer41) peer41.destroy(); } catch {}
       peer41 = new Peer({
+        debug: 1,
+        host: "0.peerjs.com",
+        port: 443,
+        secure: true,
+        path: "/",
         config: { iceServers: [
           { urls: "stun:stun.l.google.com:19302" },
           { urls: "stun:stun1.l.google.com:19302" },
-          { urls: "stun:stun2.l.google.com:19302" }
+          { urls: "stun:global.stun.twilio.com:3478" }
         ]}
       });
       peer41.on("open", () => {
@@ -7755,6 +7766,51 @@ three/build/three.module.js:
   }, 500);
 })();
 </script>
+
+
+<style id="store-v45-hat-head-top">
+  /* Strictly place ALL hats/crowns/headbands ABOVE the eyes/forehead (never covering face!) */
+  #yd-shop-figure > .yd-3d-hat,
+  #yd-shop-figure[data-av] > .yd-3d-hat {
+    top: -14% !important;
+    width: 48% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  #yd-shop-figure[data-av="1"] > .yd-3d-hat { top: -15% !important; width: 48% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-hat { top: -13% !important; width: 46% !important; }
+  #yd-shop-figure[data-av="3"] > .yd-3d-hat { top: -12% !important; width: 46% !important; }
+
+  #yd-shop-figure > .yd-3d-halo,
+  #yd-shop-figure[data-av] > .yd-3d-halo {
+    top: -18% !important;
+    width: 48% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  #yd-shop-figure > .yd-3d-headset,
+  #yd-shop-figure[data-av] > .yd-3d-headset {
+    top: 4% !important;
+    width: 68% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  /* Strictly center ALL 10 glasses straight across eye line */
+  #yd-shop-figure > .yd-3d-glasses,
+  #yd-shop-figure[data-av] > .yd-3d-glasses {
+    top: 31% !important;
+    width: 44% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  #yd-shop-figure[data-av="1"] > .yd-3d-glasses { top: 29% !important; width: 43% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-glasses { top: 34% !important; width: 43% !important; }
+  #yd-shop-figure[data-av="3"] > .yd-3d-glasses { top: 33% !important; width: 44% !important; }
+
+  /* Player bar (30x30) matching top-of-head hat placement */
+  #players .pl .yd-mascot-wrap > .yd-3d-hat     { top: -14% !important; width: 15px !important; }
+  #players .pl .yd-mascot-wrap > .yd-3d-glasses { top: 31%  !important; width: 14px !important; }
+</style>
 
 </body>
 </html>
