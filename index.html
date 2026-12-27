@@ -9256,6 +9256,37 @@ if(false)(function(){
       try { if (window.__ydBotDiceAPI && window.__ydBotDiceAPI.setKeep) window.__ydBotDiceAPI.setKeep(msg.kept); } catch {}
       return;
     }
+    if (msg.type === "leave") {
+      const leaver = String(msg.name || "상대방").trim();
+      gameStarted = false;
+      window.__ydOnlineActive = false;
+      window.__ydRoomWaiting = false;
+      window.__ydOnlineNames = null;
+      document.body.classList.remove("yd-room-waiting", "yd-not-my-turn", "yd-sheet-collapsed");
+      if (client && client.connected) {
+        try { pub({ type: "leave", name: getMyNick("상대방"), bySlot: mySlot }); } catch {}
+      }
+      setTimeout(() => { try { if (client) client.end(true); } catch {} client = null; }, 120);
+      const p = document.getElementById("yd-top-room-pill");
+      if (p) p.style.display = "none";
+      const ban = document.getElementById("yd-live-dice-banner");
+      if (ban) ban.style.display = "none";
+      let notice = document.getElementById("yd-leave-toast");
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "yd-leave-toast";
+        notice.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:rgba(15,23,42,0.96);color:#fff;padding:18px 24px;border-radius:16px;font:800 14px/1.45 -apple-system,sans-serif;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.42);border:1.5px solid rgba(255,255,255,0.18);";
+        document.body.appendChild(notice);
+      }
+      notice.innerHTML = `${leaver}님이 방을 나갔어요.<br><span style="font-size:12px;color:#cbd5e1;font-weight:600;">잠시 후 첫 화면으로 이동합니다…</span>`;
+      notice.style.display = "block";
+      setTimeout(() => {
+        if (notice) notice.style.display = "none";
+        const backBtn = document.querySelector('button[aria-label="첫 화면으로"]') || document.getElementById("back");
+        if (backBtn) backBtn.click();
+      }, 1600);
+      return;
+    }
     if (msg.type === "score" && msg.cat) {
       remoteLock = true;
       const row = document.querySelector(`#cards .row[data-c="${msg.cat}"]`);
@@ -9627,6 +9658,49 @@ if(false)(function(){
       } catch {}
     }
   }, 180);
+})();
+</script>
+
+
+<script id="store-v79-leave-and-reset">
+(() => {
+  function clearRoomInputs(){
+    const inp = document.getElementById("yd-p2p-join-input");
+    if (inp) inp.value = "";
+    const st = document.getElementById("yd-p2p-status");
+    if (st && /나갔어요|연결|오류/.test(st.textContent || "")) {
+      st.textContent = "방을 만들거나 친구의 숫자 4자리 방번호를 입력해 주세요.";
+    }
+  }
+
+  // Always clear previous room number when opening the online modal!
+  const mo = new MutationObserver(() => {
+    const obg = document.getElementById("yd-online-bg");
+    if (!obg) return;
+    const open = obg.classList.contains("open");
+    if (open && !obg.dataset.v79Opened) {
+      obg.dataset.v79Opened = "1";
+      clearRoomInputs();
+      // Hide previous code card until a NEW room is created
+      const card = document.getElementById("yd-p2p-code-card");
+      if (card) card.style.display = "none";
+      const st = document.getElementById("yd-p2p-status");
+      if (st) st.textContent = "방을 만들거나 친구의 숫자 4자리 방번호를 입력해 주세요.";
+    } else if (!open && obg.dataset.v79Opened) {
+      delete obg.dataset.v79Opened;
+    }
+  });
+  setTimeout(() => mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["class"] }), 500);
+
+  // Also broadcast leave on tab close/refresh
+  window.addEventListener("pagehide", () => {
+    if (window.__ydOnlineActive && typeof window.__ydV77Pub === "function") {
+      try {
+        const nick = (localStorage.getItem("yd_custom_nick_locked_v52") || "").trim() || "상대방";
+        window.__ydV77Pub({ type: "leave", name: nick, bySlot: window.__ydV77GetMySlot ? window.__ydV77GetMySlot() : 0 });
+      } catch {}
+    }
+  });
 })();
 </script>
 
