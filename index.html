@@ -6547,7 +6547,7 @@ three/build/three.module.js:
         } catch {}
         const engineNick = (y && y.G && y.G.nick && y.G.nick !== "나") ? String(y.G.nick).trim() : "";
         const realP0 = engineNick || savedNick || ((names[0] && names[0] !== "나") ? String(names[0]).trim() : "") || "나";
-        const want = (i === 0) ? realP0 : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`));
+        const want = (i === 0) ? realP0 : (document.body.classList.contains("yd-room-waiting") ? ((names[i] && String(names[i]).trim()) || "대기 중...") : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)));
         if (b.textContent !== want) b.textContent = want;
         b.style.gridColumn = "2";
         b.style.textAlign = "left";
@@ -6662,7 +6662,7 @@ three/build/three.module.js:
       // Write-only-when-changed nickname in <b>
       const b = pl.querySelector(":scope > b");
       if (b) {
-        const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null; const want = (onNames && onNames[i]) ? String(onNames[i]).trim() : ((i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`))));
+        const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null; const want = (onNames && onNames[i]) ? String(onNames[i]).trim() : ((i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : (document.body.classList.contains("yd-room-waiting") ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)))));
         if (b.textContent !== want) b.textContent = want;
       }
       // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
