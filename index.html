@@ -6477,5 +6477,62 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<style id="store-v25-fit-css">
+  /* Give shop preview plenty of headroom so hats/crowns/bunny ears NEVER clip! */
+  #yd-shop-preview {
+    padding-top: 36px !important;
+    padding-bottom: 12px !important;
+    overflow: visible !important;
+  }
+  #yd-shop-preview .yd-mascot-wrap {
+    width: 112px !important;
+    height: 112px !important;
+    overflow: visible !important;
+  }
+
+  /* Per-character precision fitting! (0=펭귄, 1=강아지, 2=오리, 3=공룡) */
+  /* 0: Penguin */
+  .yd-mascot-wrap[data-av="0"] > .yd-3d-hat     { top: -10% !important; width: 52% !important; left: 50% !important; }
+  .yd-mascot-wrap[data-av="0"] > .yd-3d-glasses { top: 27%  !important; width: 56% !important; }
+  .yd-mascot-wrap[data-av="0"] > .yd-3d-ribbon  { top: 65%  !important; width: 40% !important; }
+  .yd-mascot-wrap[data-av="0"] > .yd-3d-headset { top: 10%  !important; width: 76% !important; }
+
+  /* 1: Puppy (goggles on forehead) */
+  .yd-mascot-wrap[data-av="1"] > .yd-3d-hat     { top: -15% !important; width: 54% !important; }
+  .yd-mascot-wrap[data-av="1"] > .yd-3d-glasses { top: 32%  !important; width: 56% !important; }
+  .yd-mascot-wrap[data-av="1"] > .yd-3d-ribbon  { top: 66%  !important; width: 38% !important; }
+  .yd-mascot-wrap[data-av="1"] > .yd-3d-headset { top: 14%  !important; width: 80% !important; }
+
+  /* 2: Duck (shorter round head) */
+  .yd-mascot-wrap[data-av="2"] > .yd-3d-hat     { top: -12% !important; width: 50% !important; }
+  .yd-mascot-wrap[data-av="2"] > .yd-3d-glasses { top: 29%  !important; width: 52% !important; }
+  .yd-mascot-wrap[data-av="2"] > .yd-3d-ribbon  { top: 63%  !important; width: 38% !important; }
+  .yd-mascot-wrap[data-av="2"] > .yd-3d-headset { top: 12%  !important; width: 74% !important; }
+
+  /* 3: Dino (wearing white helmet — lower glasses, snug hat on top!) */
+  .yd-mascot-wrap[data-av="3"] > .yd-3d-hat     { top: -13% !important; width: 52% !important; }
+  .yd-mascot-wrap[data-av="3"] > .yd-3d-glasses { top: 35%  !important; width: 54% !important; }
+  .yd-mascot-wrap[data-av="3"] > .yd-3d-ribbon  { top: 68%  !important; width: 36% !important; }
+  .yd-mascot-wrap[data-av="3"] > .yd-3d-headset { top: 16%  !important; width: 76% !important; }
+</style>
+<script id="store-v25-fit-js">
+(function(){
+  const META_KEY = "yd_store_v9";
+  function applyAvatarFitAttr(){
+    let av = 0;
+    try {
+      const d = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+      if (Array.isArray(d.avatars) && Number.isInteger(d.avatars[0])) av = d.avatars[0];
+    } catch {}
+    const fig = document.getElementById("yd-shop-figure");
+    if (fig) fig.setAttribute("data-av", String(av));
+    const p0w = document.querySelector("#players .pl[data-p='0'] .yd-mascot-wrap");
+    if (p0w) p0w.setAttribute("data-av", String(av));
+  }
+  setInterval(applyAvatarFitAttr, 260);
+})();
+</script>
+
 </body>
 </html>
