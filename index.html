@@ -632,84 +632,7 @@ td:first-child{font:700 14.5px var(--serif);white-space:nowrap;padding-right:14p
 </style>
 
 
-<style id="store-v15-fix-css">
-  /* 1. Allow crowns/halos to sit cleanly above player header without clipping */
-  #players { overflow: visible !important; }
-  #players .pl {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 6px !important;
-    min-height: 46px !important;
-    padding: 6px 8px !important;
-    overflow: visible !important;
-    min-width: 0 !important;
-  }
 
-  /* 2. Force mascot wrapper to strictly contain 3D accessory overlays */
-  #players .pl .yd-mascot-wrap {
-    position: relative !important;
-    display: block !important;
-    width: 34px !important;
-    height: 34px !important;
-    flex: 0 0 34px !important;
-    overflow: visible !important;
-    order: -1 !important;
-  }
-  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
-    position: relative !important;
-    display: block !important;
-    width: 34px !important;
-    height: 34px !important;
-    object-fit: contain !important;
-    z-index: 2 !important;
-    margin: 0 !important;
-  }
-  /* OVERRIDE generic #players .pl img rules so 3D accessories NEVER drift sideways! */
-  #players .pl .yd-mascot-wrap > img.yd-3d-acc,
-  .yd-mascot-wrap > img.yd-3d-acc {
-    position: absolute !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-    z-index: 8 !important;
-    object-fit: contain !important;
-    filter: drop-shadow(0 2px 3px rgba(0,0,0,.28)) !important;
-  }
-  #players .pl .yd-mascot-wrap > img.yd-3d-glasses { top: 27% !important; width: 22px !important; height: auto !important; }
-  #players .pl .yd-mascot-wrap > img.yd-3d-hat     { top: -30% !important; width: 22px !important; height: auto !important; }
-  #players .pl .yd-mascot-wrap > img.yd-3d-halo    { top: -32% !important; width: 24px !important; height: auto !important; }
-  #players .pl .yd-mascot-wrap > img.yd-3d-ribbon  { top: 65% !important; width: 16px !important; height: auto !important; }
-  #players .pl .yd-mascot-wrap > img.yd-3d-headset { top: 8%  !important; width: 29px !important; height: auto !important; z-index: 9 !important; }
-
-  /* 3. Fix nickname wrapping vertically! Always crisp single horizontal line! */
-  #players .pl .nm,
-  #players .pl .name,
-  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
-    white-space: nowrap !important;
-    word-break: keep-all !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    min-width: 0 !important;
-    flex: 1 1 auto !important;
-    line-height: 1.25 !important;
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    text-align: left !important;
-  }
-  #players .pl .sc,
-  #players .pl .score,
-  #players .pl > b {
-    flex: 0 0 auto !important;
-    white-space: nowrap !important;
-    margin-left: auto !important;
-    font-size: 16px !important;
-    font-weight: 900 !important;
-  }
-</style>
 
 
 <style id="store-v19-css">
@@ -787,6 +710,125 @@ td:first-child{font:700 14.5px var(--serif);white-space:nowrap;padding-right:14p
     padding: 8px 14px; border-radius: 999px; border: none;
     background: #d97706; color: #fff; font: 800 12.5px/1 -apple-system, sans-serif;
     cursor: pointer;
+  }
+</style>
+
+
+<style id="store-v30-final-players">
+  /* Clean 0-conflict start/online modal guarantees */
+  #yd-start-flow-bg.open, #yd-pcount-flow-bg.open, #yd-online-bg.open, #yd-shop-bg.open {
+    display: flex !important; opacity: 1 !important; visibility: visible !important; z-index: 10060 !important;
+  }
+  #yd-online-bg .yd-modal > h3, #yd-online-bg #yd-online-code-wrap, #yd-online-bg #yd-online-status {
+    display: none !important;
+  }
+
+  /* SINGLE, CLEAN, UNBREAKABLE PLAYER BAR (zero animation, zero jumping, zero wrapping!) */
+  #players {
+    display: flex !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #players .pl {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 0 10px 0 8px !important;
+    margin: 0 !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 7px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    transform: none !important;
+    animation: none !important;
+    transition: background .15s ease, box-shadow .15s ease !important;
+  }
+  #players .pl > svg { display: none !important; }
+
+  /* 1. Mascot (100% stationary, 30x30 left-pinned) */
+  #players .pl > .yd-mascot-wrap,
+  #players .pl > img.yd-pl-mascot {
+    position: relative !important;
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    order: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
+    width: 30px !important;
+    height: 30px !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+  /* 3D Accessories pinned cleanly on mascot inside player bar */
+  #players .pl .yd-mascot-wrap > img.yd-3d-acc {
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
+    object-fit: contain !important;
+  }
+  #players .pl .yd-mascot-wrap > img.yd-3d-glasses { top: 28% !important; width: 20px !important; height: auto !important; }
+  #players .pl .yd-mascot-wrap > img.yd-3d-hat     { top: -22% !important; width: 20px !important; height: auto !important; }
+  #players .pl .yd-mascot-wrap > img.yd-3d-halo    { top: -24% !important; width: 22px !important; height: auto !important; }
+  #players .pl .yd-mascot-wrap > img.yd-3d-ribbon  { top: 64% !important; width: 15px !important; height: auto !important; }
+  #players .pl .yd-mascot-wrap > img.yd-3d-headset { top: 10% !important; width: 26px !important; height: auto !important; }
+
+  /* 2. Nickname <b> — RIGHT NEXT TO MASCOT, single crisp horizontal line! */
+  #players .pl > b {
+    order: 2 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: keep-all !important;
+    color: #111827 !important;
+    position: static !important;
+  }
+
+  /* 3. Score <span> — PINNED FAR RIGHT! */
+  #players .pl > span:not(.yd-mascot-wrap) {
+    order: 3 !important;
+    flex: 0 0 auto !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    color: #111827 !important;
+    position: static !important;
   }
 </style>
 
@@ -5961,71 +6003,7 @@ three/build/three.module.js:
 </script>
 
 
-<style id="store-v20-css">
-  /* 1. Bulletproof Excel-style "셀 맞춤" 2-row player header (perfect in 2P, 3P & 4P!) */
-  #players .pl {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 5px 4px 4px !important;
-    min-height: 58px !important;
-    overflow: visible !important;
-    min-width: 0 !important;
-  }
-  /* Wrap top row cleanly using flex-wrap trick OR direct inline positioning */
-  #players .pl .yd-mascot-wrap {
-    width: 30px !important;
-    height: 30px !important;
-    flex: 0 0 30px !important;
-    order: 0 !important;
-    margin: 0 auto !important;
-  }
-  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
-    width: 30px !important;
-    height: 30px !important;
-  }
-  /* Score pinned cleanly top-left/top-right corner or beside mascot */
-  #players .pl .sc,
-  #players .pl .score,
-  #players .pl > b {
-    position: absolute !important;
-    bottom: 4px !important;
-    right: 6px !important;
-    font-size: 13px !important;
-    font-weight: 900 !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-  }
-  /* Nickname row: ALWAYS crisp single horizontal line centered like Excel shrink-to-fit! */
-  #players .pl .nm,
-  #players .pl .name,
-  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
-    order: 1 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 0 24px 0 4px !important;
-    white-space: nowrap !important;
-    word-break: keep-all !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-size: clamp(9.5px, 2.75vw, 11.5px) !important;
-    font-weight: 800 !important;
-    line-height: 1.2 !important;
-    text-align: center !important;
-    flex: 0 0 auto !important;
-    display: block !important;
-  }
-  /* 2. Guarantee start-flow & player-count modals show visibly above everything! */
-  #yd-start-flow-bg.open,
-  #yd-pcount-flow-bg.open {
-    display: flex !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    z-index: 10050 !important;
-  }
-</style>
+
 <script id="store-v20-js">
 (function(){
   // Auto shrink-to-fit nickname font size like Excel "셀 맞춤" whenever text overflows!
@@ -6182,88 +6160,7 @@ three/build/three.module.js:
 </script>
 
 
-<style id="store-v23-css">
-  /* NUCLEAR CLEAN 3-COLUMN GRID: impossible to overlap, jump up, or wrap vertically! */
-  #players {
-    display: flex !important;
-    flex-direction: row !important;
-    overflow: visible !important;
-  }
-  #players .pl {
-    position: relative !important;
-    display: grid !important;
-    grid-template-columns: 34px minmax(0, 1fr) auto !important;
-    align-items: center !important;
-    gap: 5px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 44px !important;
-    padding: 0 8px 0 6px !important;
-    overflow: hidden !important;
-    min-width: 0 !important;
-  }
-  /* Col 1: Mascot cleanly contained at 30x30 (3D accessories stay inside!) */
-  #players .pl .yd-mascot-wrap,
-  #players .pl > img.yd-pl-mascot {
-    grid-column: 1 !important;
-    position: relative !important;
-    display: block !important;
-    width: 30px !important;
-    height: 30px !important;
-    margin: 0 !important;
-    flex: none !important;
-    overflow: visible !important;
-    order: 0 !important;
-  }
-  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
-    position: relative !important;
-    width: 30px !important;
-    height: 30px !important;
-    object-fit: contain !important;
-    display: block !important;
-    z-index: 2 !important;
-  }
-  /* Nested wrappers safety: NEVER compound! */
-  #players .pl .yd-mascot-wrap .yd-mascot-wrap {
-    position: static !important;
-    width: 100% !important;
-    height: 100% !important;
-    display: contents !important;
-  }
-  /* Col 2: Nickname ALWAYS single horizontal line, shrink-to-fit inside cell! */
-  #players .pl .nm,
-  #players .pl .name,
-  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
-    grid-column: 2 !important;
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    word-break: keep-all !important;
-    line-height: 1.2 !important;
-    text-align: left !important;
-    font-size: 12px !important;
-    font-weight: 800 !important;
-  }
-  /* Col 3: Score cleanly pinned right! */
-  #players .pl .sc,
-  #players .pl .score,
-  #players .pl > b {
-    grid-column: 3 !important;
-    position: static !important;
-    margin: 0 !important;
-    font-size: 15px !important;
-    font-weight: 900 !important;
-    white-space: nowrap !important;
-    line-height: 1 !important;
-  }
-</style>
+
 <script id="store-v23-js">
 (function(){
   // Self-healing cleanup: unwrap any duplicate nested .yd-mascot-wrap immediately!
@@ -6536,192 +6433,13 @@ three/build/three.module.js:
 </script>
 
 
-<style id="store-v26-players-fix">
-  /* 100% FINAL FULL-WIDTH PLAYER BARS (zero right gap, zero clipped 0!) */
-  #players {
-    display: flex !important;
-    flex-direction: row !important;
-    width: 100% !important;
-    align-items: stretch !important;
-    gap: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-    box-sizing: border-box !important;
-  }
-  #players .pl {
-    flex: 1 1 0% !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    position: relative !important;
-    display: grid !important;
-    grid-template-columns: 32px minmax(0, 1fr) auto !important;
-    align-items: center !important;
-    column-gap: 6px !important;
-    height: 46px !important;
-    min-height: 46px !important;
-    max-height: 46px !important;
-    padding: 0 12px 0 8px !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-  }
-  #players .pl .yd-mascot-wrap,
-  #players .pl > img.yd-pl-mascot {
-    grid-column: 1 !important;
-    position: relative !important;
-    width: 30px !important;
-    height: 30px !important;
-    margin: 0 !important;
-  }
-  #players .pl .nm,
-  #players .pl .name,
-  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
-    grid-column: 2 !important;
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    line-height: 1.2 !important;
-    text-align: left !important;
-  }
-  #players .pl .sc,
-  #players .pl .score,
-  #players .pl > b {
-    grid-column: 3 !important;
-    position: static !important;
-    top: auto !important;
-    bottom: auto !important;
-    right: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 17px !important;
-    font-weight: 900 !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-  }
-  /* Keep live turn dot tucked cleanly in top-right corner */
-  #players .pl.on::after {
-    top: 5px !important;
-    right: 5px !important;
-    width: 7px !important;
-    height: 7px !important;
-  }
-</style>
 
 
-<style id="store-v27-real-dom-fix">
-  /* EXACT REAL DOM OF <button class="pl">:
-     1. .yd-mascot-wrap / img.yd-pl-mascot  -> col 1 (캐릭터)
-     2. b                                   -> col 2 (닉네임 — 캐릭터 바로 우측!)
-     3. svg                                 -> hidden
-     4. span                                -> col 3 (점수 — 오른쪽 정중앙!) */
-  #players .pl {
-    flex: 1 1 0% !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    position: relative !important;
-    display: grid !important;
-    grid-template-columns: 32px minmax(0, 1fr) auto !important;
-    grid-template-rows: 1fr !important;
-    align-items: center !important;
-    column-gap: 6px !important;
-    height: 46px !important;
-    min-height: 46px !important;
-    max-height: 46px !important;
-    padding: 0 12px 0 8px !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-  }
-  #players .pl > svg {
-    display: none !important;
-  }
-  #players .pl > .yd-mascot-wrap,
-  #players .pl > img.yd-pl-mascot {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    position: relative !important;
-    width: 30px !important;
-    height: 30px !important;
-    margin: 0 !important;
-    flex: none !important;
-    justify-self: center !important;
-    align-self: center !important;
-  }
-  /* <b> IS THE REAL NICKNAME! */
-  #players .pl > b {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    line-height: 1.2 !important;
-    text-align: left !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    word-break: keep-all !important;
-    color: #111827 !important;
-  }
-  /* <span> IS THE REAL SCORE! */
-  #players .pl > span:not(.yd-mascot-wrap) {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    position: static !important;
-    display: block !important;
-    width: auto !important;
-    min-width: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 18px !important;
-    font-weight: 900 !important;
-    line-height: 1 !important;
-    text-align: right !important;
-    white-space: nowrap !important;
-    overflow: visible !important;
-    color: #111827 !important;
-  }
-</style>
 
 
-<style id="store-v28-clean">
-  /* Clean up leftover duplicate bottom online box */
-  #yd-online-bg .yd-modal > h3,
-  #yd-online-bg #yd-online-code-wrap,
-  #yd-online-bg #yd-online-status {
-    display: none !important;
-  }
-  /* Bulletproof col2=nickname, col3=score */
-  #players .pl > b {
-    grid-column: 2 !important;
-    text-align: left !important;
-    font-size: 13px !important;
-    font-weight: 800 !important;
-    color: #111827 !important;
-  }
-  #players .pl > span:not(.yd-mascot-wrap) {
-    grid-column: 3 !important;
-    justify-self: end !important;
-    text-align: right !important;
-    font-size: 18px !important;
-    font-weight: 900 !important;
-    color: #111827 !important;
-  }
-</style>
+
+
+
 <script id="store-v28-js">
 (function(){
   // Guarantee every player bar displays REAL nickname in <b> and score in col 3 inline!
