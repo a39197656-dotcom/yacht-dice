@@ -5929,5 +5929,102 @@ three/build/three.module.js:
 })();
 </script>
 
+
+<style id="store-v20-css">
+  /* 1. Bulletproof Excel-style "셀 맞춤" 2-row player header (perfect in 2P, 3P & 4P!) */
+  #players .pl {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    padding: 5px 4px 4px !important;
+    min-height: 58px !important;
+    overflow: visible !important;
+    min-width: 0 !important;
+  }
+  /* Wrap top row cleanly using flex-wrap trick OR direct inline positioning */
+  #players .pl .yd-mascot-wrap {
+    width: 30px !important;
+    height: 30px !important;
+    flex: 0 0 30px !important;
+    order: 0 !important;
+    margin: 0 auto !important;
+  }
+  #players .pl .yd-mascot-wrap > img.yd-pl-mascot {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  /* Score pinned cleanly top-left/top-right corner or beside mascot */
+  #players .pl .sc,
+  #players .pl .score,
+  #players .pl > b {
+    position: absolute !important;
+    bottom: 4px !important;
+    right: 6px !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+  }
+  /* Nickname row: ALWAYS crisp single horizontal line centered like Excel shrink-to-fit! */
+  #players .pl .nm,
+  #players .pl .name,
+  #players .pl > span:not(.yd-mascot-wrap):not(.sc):not(.score) {
+    order: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 24px 0 4px !important;
+    white-space: nowrap !important;
+    word-break: keep-all !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: clamp(9.5px, 2.75vw, 11.5px) !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    flex: 0 0 auto !important;
+    display: block !important;
+  }
+  /* 2. Guarantee start-flow & player-count modals show visibly above everything! */
+  #yd-start-flow-bg.open,
+  #yd-pcount-flow-bg.open {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 10050 !important;
+  }
+</style>
+<script id="store-v20-js">
+(function(){
+  // Auto shrink-to-fit nickname font size like Excel "셀 맞춤" whenever text overflows!
+  function fitNicknames(){
+    document.querySelectorAll("#players .pl").forEach(pl => {
+      const nm = pl.querySelector(".nm, .name") || Array.from(pl.children).find(c => c.tagName === "SPAN" && !c.classList.contains("yd-mascot-wrap") && !c.classList.contains("sc") && !c.classList.contains("score"));
+      if (!nm) return;
+      nm.style.fontSize = "11.5px";
+      const maxW = pl.clientWidth - 30;
+      if (maxW > 20 && nm.scrollWidth > maxW) {
+        const ratio = maxW / nm.scrollWidth;
+        nm.style.fontSize = Math.max(8.5, Math.floor(11.5 * ratio * 10) / 10) + "px";
+      }
+    });
+  }
+  setInterval(fitNicknames, 350);
+
+  // Double-lock interception on #ng so tapping 게임 시작 ALWAYS shows 혼자하기 / 같이하기!
+  let allowRealNg = false;
+  window.__ydAllowRealNg = () => { allowRealNg = true; setTimeout(() => { allowRealNg = false; }, 900); };
+  document.addEventListener("pointerdown", (e) => {
+    const ng = e.target && e.target.closest && e.target.closest("#ng");
+    if (ng && !allowRealNg) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const sf = document.getElementById("yd-start-flow-bg");
+      if (sf) sf.classList.add("open");
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
