@@ -6662,7 +6662,10 @@ three/build/three.module.js:
       // Write-only-when-changed nickname in <b>
       const b = pl.querySelector(":scope > b");
       if (b) {
-        const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null; const want = (onNames && onNames[i]) ? String(onNames[i]).trim() : ((i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : (document.body.classList.contains("yd-room-waiting") ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)))));
+        const isWaitNow = !!(window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting") || ((document.getElementById("yd-top-room-pill")?.textContent || "").includes("대기 중")));
+        const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null;
+        if (isWaitNow && i > 0 && onNames && (!onNames[i] || /랜덤|봇|^P[2-4]$/i.test(String(onNames[i]).trim()))) onNames[i] = "대기 중...";
+        const want = (i === 0) ? myNick : (isWaitNow ? ((onNames && onNames[i] && !/랜덤|봇|^P[2-4]$/i.test(String(onNames[i]).trim())) ? String(onNames[i]).trim() : "대기 중...") : ((onNames && onNames[i]) ? String(onNames[i]).trim() : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`))));
         if (b.textContent !== want) b.textContent = want;
       }
       // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
@@ -8346,6 +8349,42 @@ three/build/three.module.js:
       if (badge.textContent !== want) badge.textContent = want;
     }
   }, 450);
+})();
+</script>
+
+
+<script id="store-v56-zero-flicker-waiting-lock">
+(() => {
+  const isWaiting = () => !!(
+    window.__ydRoomWaiting ||
+    document.body.classList.contains("yd-room-waiting") ||
+    ((document.getElementById("yd-top-room-pill")?.textContent || "").includes("대기 중"))
+  );
+  const sanitizeWaitingDOM = () => {
+    if (!isWaiting()) return;
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      if (i === 0) return;
+      if (Array.isArray(window.__ydOnlineNames) && window.__ydOnlineNames[i] && /랜덤|봇|^P[2-4]$/i.test(String(window.__ydOnlineNames[i]))) {
+        window.__ydOnlineNames[i] = "대기 중...";
+      }
+      const b = pl.querySelector(":scope > b");
+      if (b) {
+        const t = (b.textContent || "").trim();
+        if (!t || /랜덤|봇|^P[2-4]$/i.test(t) || t === "상대") {
+          b.textContent = "대기 중...";
+        }
+      }
+    });
+  };
+  const attach = () => {
+    const el = document.getElementById("players");
+    if (!el || el.dataset.v56Obs === "1") return;
+    el.dataset.v56Obs = "1";
+    new MutationObserver(sanitizeWaitingDOM).observe(el, { childList: true, subtree: true, characterData: true });
+    sanitizeWaitingDOM();
+  };
+  attach();
+  setInterval(attach, 300);
 })();
 </script>
 
