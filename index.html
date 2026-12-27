@@ -8955,7 +8955,7 @@ if(false)(function(){
     if (stEl && !stEl.dataset.v72) {
       stEl.dataset.v72 = "1";
       const tag = document.createElement("div");
-      tag.textContent = "온라인 버전: v77 (차례 잠금 · 실시간 주사위 공유 · 점수판 접기)";
+      return;
       tag.style.cssText = "font-size:10px;color:#94a3b8;margin-top:4px;text-align:center;";
       stEl.insertAdjacentElement("afterend", tag);
     }
@@ -8971,8 +8971,8 @@ if(false)(function(){
   const stamp = () => {
     const els = document.querySelectorAll("div");
     els.forEach(el => {
-      if (el.children.length === 0 && el.textContent && el.textContent.includes("온라인 버전: v72")) {
-        el.textContent = "온라인 버전: v77 (차례 잠금 · 실시간 주사위 공유 · 점수판 접기)";
+      if (false) {
+        el.remove();
       }
     });
   };
@@ -9002,7 +9002,8 @@ if(false)(function(){
 (() => {
   const BROKERS = [
     "wss://broker.emqx.io:8084/mqtt",
-    "wss://broker.hivemq.com:8884/mqtt"
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://test.mosquitto.org:8081/mqtt"
   ];
   const TOPIC_PREFIX = "pickle/yachtdice/v75/";
   const MY_ID = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -9144,7 +9145,7 @@ if(false)(function(){
     client = mqtt.connect(url, {
       clientId: "yd_" + MY_ID,
       clean: true,
-      connectTimeout: 6000,
+      connectTimeout: 10000,
       reconnectPeriod: 2000
     });
     let opened = false;
@@ -9164,11 +9165,12 @@ if(false)(function(){
     });
     client.on("error", () => {
       if (!opened && brokerIdx < BROKERS.length - 1) {
+        try { client.end(true); } catch {}
         brokerIdx++;
         connectMqtt(code, onReady);
-      } else {
-        setSt("실시간 서버 연결 오류. 잠시 후 다시 시도해 주세요.");
-        setPill("연결 오류 · 다시 시도해 주세요", false);
+      } else if (!opened) {
+        setSt("네트워크가 잠시 불안정해요. '방 만들기'를 한 번 더 눌러 주세요.");
+        setPill("연결 지연 · 다시 시도해 주세요", false);
       }
     });
   }
@@ -9281,7 +9283,7 @@ if(false)(function(){
       const onChip = document.querySelector("#yd-p2p-cnt .yd-chip.on");
       targetCount = onChip ? parseInt(onChip.getAttribute("data-cnt") || "2", 10) : (window.__ydOnlineTarget || 2);
       roomCode = String(Math.floor(1000 + Math.random() * 9000));
-      isHost = true; mySlot = 0; gameStarted = false;
+      isHost = true; mySlot = 0; gameStarted = false; brokerIdx = 0;
       const myNick = getMyNick("방장");
       roomNames = [myNick];
       roomSlots = [MY_ID];
@@ -9317,7 +9319,7 @@ if(false)(function(){
       const code = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
       if (code.length !== 4) { setSt("숫자 4자리를 정확히 입력해 주세요."); return; }
       if (isHost && code === roomCode) { setSt("내가 만든 방이에요! 친구 폰에서 입력해 주세요."); return; }
-      roomCode = code; isHost = false; mySlot = 1; gameStarted = false;
+      roomCode = code; isHost = false; mySlot = 1; gameStarted = false; brokerIdx = 0;
       const myNick = getMyNick("친구");
       window.__ydOnlineActive = true;
       window.__ydOnlineTarget = 2;
