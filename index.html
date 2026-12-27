@@ -6376,7 +6376,7 @@ three/build/three.module.js:
     const box = document.createElement("div");
     box.id = "yd-p2p-box";
     box.innerHTML = `
-      <div style="font-size:12.5px;color:#059669;font-weight:800;text-align:center;">✓ 서버 주소 입력 필요 없음! 무료 직통 P2P 연결</div>
+      
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;" id="yd-p2p-cnt">
         <button type="button" class="yd-chip on" data-cnt="2">2인방</button>
         <button type="button" class="yd-chip" data-cnt="3">3인방</button>
@@ -6429,7 +6429,7 @@ three/build/three.module.js:
       document.getElementById("yd-p2p-code-card").style.display = "block";
       setStatus(`방 [${roomCode}] 생성 중...`);
       try { if (peer) peer.destroy(); } catch {}
-      peer = new Peer(PREFIX + roomCode);
+      peer = new Peer(PREFIX + roomCode, { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
       peer.on("open", () => setStatus(`대기 중 (1/${targetPlayers}명) · 코드: ${roomCode}`));
       peer.on("connection", conn => {
         conns.push(conn);
@@ -6454,12 +6454,13 @@ three/build/three.module.js:
     document.getElementById("yd-p2p-join").onclick = () => {
       const code = (document.getElementById("yd-p2p-join-input").value || "").trim().toUpperCase();
       if (code.length !== 4) { setStatus("4자리 코드를 정확히 입력해 주세요."); return; }
+      if (isHost && code === roomCode) { setStatus("내가 만든 방이에요! 다른 기기(친구 폰)에서 이 코드를 입력해 주세요."); return; }
       if (typeof Peer === "undefined") { setStatus("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
       roomCode = code; isHost = false; mySlot = 1; conns = [];
       const myNick = (window.__yacht && window.__yacht.G && window.__yacht.G.nick) || "친구";
       setStatus(`방 [${code}]에 접속 중...`);
       try { if (peer) peer.destroy(); } catch {}
-      peer = new Peer();
+      peer = new Peer({ config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
       peer.on("open", () => {
         const conn = peer.connect(PREFIX + code);
         conns = [conn];
@@ -6695,6 +6696,68 @@ three/build/three.module.js:
     color: #111827 !important;
   }
 </style>
+
+
+<style id="store-v28-clean">
+  /* Clean up leftover duplicate bottom online box */
+  #yd-online-bg .yd-modal > h3,
+  #yd-online-bg #yd-online-code-wrap,
+  #yd-online-bg #yd-online-status {
+    display: none !important;
+  }
+  /* Bulletproof col2=nickname, col3=score */
+  #players .pl > b {
+    grid-column: 2 !important;
+    text-align: left !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #111827 !important;
+  }
+  #players .pl > span:not(.yd-mascot-wrap) {
+    grid-column: 3 !important;
+    justify-self: end !important;
+    text-align: right !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    color: #111827 !important;
+  }
+</style>
+<script id="store-v28-js">
+(function(){
+  // Guarantee every player bar displays REAL nickname in <b> and score in col 3 inline!
+  setInterval(() => {
+    const y = window.__yacht;
+    const names = (y && y.G && Array.isArray(y.G.names)) ? y.G.names : [];
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const b = pl.querySelector(":scope > b");
+      if (b) {
+        const want = (names[i] && String(names[i]).trim()) || (i === 0 ? "나" : (i === 1 ? "랜덤 봇" : `P${i+1}`));
+        if (b.textContent !== want) b.textContent = want;
+        b.style.gridColumn = "2";
+        b.style.textAlign = "left";
+      }
+      const sp = pl.querySelector(":scope > span:not(.yd-mascot-wrap)");
+      if (sp) {
+        sp.style.gridColumn = "3";
+        sp.style.justifySelf = "end";
+        sp.style.fontSize = "17px";
+        sp.style.fontWeight = "900";
+      }
+    });
+    // Also hide any leftover duplicate "온라인 2~4인 대전" header or "예: AB3K" box inside #yd-online-bg
+    const obg = document.getElementById("yd-online-bg");
+    if (obg) {
+      obg.querySelectorAll("div, h3, label, input").forEach(el => {
+        if (el.closest("#yd-p2p-box") || el.closest(".yd-modal-footer") || el.id === "yd-local-link") return;
+        const txt = (el.textContent || "").trim();
+        if (txt === "온라인 2~4인 대전" || txt.startsWith("친구 방 코드로 입장") || (el.placeholder || "").includes("AB3K")) {
+          el.style.display = "none";
+        }
+      });
+    }
+  }, 300);
+})();
+</script>
 
 </body>
 </html>
