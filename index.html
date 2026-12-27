@@ -5484,7 +5484,7 @@ three/build/three.module.js:
     { id:"crown",       cat:"hat", name:"황금 로열 왕관",    price:0, tier:"전설",   slot:"yd-3d-hat" },
 
     // 리본·오라 10종 (무료 ~ 550C)
-    { id:"ribbon",         cat:"neck", name:"루비 리본",        price:0,   tier:"무료",   slot:"yd-3d-ribbon" },
+    { id:"ribbon",         cat:"aura", name:"루비 리본",        price:0,   tier:"무료",   slot:"yd-3d-ribbon" },
     { id:"yd-aura-mint",   cat:"aura", name:"민트 소프트 오라", price:0,  tier:"입문",   slot:"aura" },
     { id:"yd-aura-sky",    cat:"aura", name:"스카이 점선 오라", price:0,  tier:"입문",   slot:"aura" },
     { id:"yd-aura-pink",   cat:"aura", name:"러블리 핑크 오라", price:0, tier:"인기",   slot:"aura" },
@@ -5539,11 +5539,19 @@ three/build/three.module.js:
   function renderAcc3D(wrap, eq){
     wrap.querySelectorAll(".yd-acc, .yd-3d-acc").forEach(el => el.remove());
     if (eq.aura) {
-      const a = document.createElement("div");
-      a.className = "yd-acc yd-acc-aura " + eq.aura;
-      wrap.appendChild(a);
+      if (eq.aura === "ribbon" && ACC3D["ribbon"]) {
+        const rm = document.createElement("img");
+        rm.src = ACC3D["ribbon"];
+        rm.alt = "";
+        rm.className = "yd-3d-acc yd-3d-ribbon";
+        wrap.appendChild(rm);
+      } else {
+        const a = document.createElement("div");
+        a.className = "yd-acc yd-acc-aura " + eq.aura;
+        wrap.appendChild(a);
+      }
     }
-    ["neck", "glasses", "hat"].forEach(cat => {
+    ["glasses", "hat"].forEach(cat => {
       const id = eq[cat];
       if (!id || !ACC3D[id]) return;
       const meta = ITEMS_V13.find(x => x.id === id);
@@ -6515,6 +6523,67 @@ three/build/three.module.js:
       });
     }
   }, 300);
+})();
+</script>
+
+
+<style id="store-v33-exact-fit">
+  /* Clean Shop preview precision coordinates (matched to actual mascot PNG bounds!) */
+  #yd-shop-figure[data-av="0"] > .yd-3d-hat     { top: -12% !important; width: 52% !important; }
+  #yd-shop-figure[data-av="0"] > .yd-3d-glasses { top: 26%  !important; width: 54% !important; }
+  #yd-shop-figure[data-av="0"] > .yd-3d-ribbon  { top: 64%  !important; width: 38% !important; }
+  #yd-shop-figure[data-av="0"] > .yd-3d-headset { top: 10%  !important; width: 76% !important; }
+
+  #yd-shop-figure[data-av="1"] > .yd-3d-hat     { top: -14% !important; width: 54% !important; }
+  #yd-shop-figure[data-av="1"] > .yd-3d-glasses { top: 31%  !important; width: 52% !important; }
+  #yd-shop-figure[data-av="1"] > .yd-3d-ribbon  { top: 64%  !important; width: 36% !important; }
+  #yd-shop-figure[data-av="1"] > .yd-3d-headset { top: 14%  !important; width: 78% !important; }
+
+  #yd-shop-figure[data-av="2"] > .yd-3d-hat     { top: -11% !important; width: 50% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-glasses { top: 29%  !important; width: 48% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-ribbon  { top: 63%  !important; width: 36% !important; }
+  #yd-shop-figure[data-av="2"] > .yd-3d-headset { top: 12%  !important; width: 72% !important; }
+
+  #yd-shop-figure[data-av="3"] > .yd-3d-hat     { top: -14% !important; width: 50% !important; }
+  #yd-shop-figure[data-av="3"] > .yd-3d-glasses { top: 34%  !important; width: 50% !important; }
+  #yd-shop-figure[data-av="3"] > .yd-3d-ribbon  { top: 67%  !important; width: 34% !important; }
+  #yd-shop-figure[data-av="3"] > .yd-3d-headset { top: 16%  !important; width: 74% !important; }
+
+  /* Player bar (30x30) exact scaling */
+  #players .pl .yd-mascot-wrap[data-av="0"] > .yd-3d-glasses { top: 26% !important; width: 18px !important; }
+  #players .pl .yd-mascot-wrap[data-av="1"] > .yd-3d-glasses { top: 31% !important; width: 18px !important; }
+  #players .pl .yd-mascot-wrap[data-av="2"] > .yd-3d-glasses { top: 29% !important; width: 17px !important; }
+  #players .pl .yd-mascot-wrap[data-av="3"] > .yd-3d-glasses { top: 34% !important; width: 17px !important; }
+  #players .pl .yd-mascot-wrap > .yd-3d-hat    { top: -16% !important; width: 19px !important; }
+  #players .pl .yd-mascot-wrap > .yd-3d-ribbon { top: 64%  !important; width: 14px !important; }
+</style>
+<script id="store-v33-real-av">
+(function(){
+  const NAME_TO_IDX = { penguin: "0", puppy: "1", duck: "2", dino: "3" };
+  function syncRealAvatarIdx(){
+    const p0Img = document.querySelector("#players .pl[data-p='0'] img.yd-pl-mascot");
+    const realName = p0Img ? (p0Img.getAttribute("data-av") || "") : "";
+    let av = NAME_TO_IDX[realName];
+    if (!av) {
+      try {
+        const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+        if (Array.isArray(m.avatars) && Number.isInteger(m.avatars[0])) av = String(m.avatars[0]);
+      } catch {}
+    }
+    av = av || "0";
+    const fig = document.getElementById("yd-shop-figure");
+    if (fig) {
+      fig.setAttribute("data-av", av);
+      // Match shop preview portrait to REAL game player 0 portrait!
+      const figImg = fig.querySelector(":scope > img:first-child");
+      if (p0Img && figImg && p0Img.src && figImg.src !== p0Img.src) {
+        figImg.src = p0Img.src;
+      }
+    }
+    const p0w = p0Img && p0Img.closest(".yd-mascot-wrap");
+    if (p0w) p0w.setAttribute("data-av", av);
+  }
+  setInterval(syncRealAvatarIdx, 220);
 })();
 </script>
 
