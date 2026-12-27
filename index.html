@@ -5559,6 +5559,7 @@ three/build/three.module.js:
       im.src = ACC3D[id];
       im.alt = "";
       im.className = "yd-3d-acc " + (meta ? meta.slot : "yd-3d-hat");
+      im.setAttribute("data-acc-id", id);
       wrap.appendChild(im);
     });
   }
@@ -7842,5 +7843,50 @@ three/build/three.module.js:
   #players .pl .yd-mascot-wrap[data-av="3"] > .yd-3d-hat     { top: -3.2% !important; width: 36.1% !important; left: 50% !important; transform: translateX(-50%) !important; }
   #players .pl .yd-mascot-wrap[data-av="3"] > .yd-3d-ribbon  { top: 51.4% !important; width: 23.0% !important; left: 50% !important; transform: translateX(-50%) !important; }
 </style>
+
+<style id="store-v47-bottom-anchor-hats">
+  /* BOTTOM-ANCHOR ALL HATS: the BRIM ALWAYS sits snugly on the forehead line regardless of cone/wizard height! */
+  #yd-shop-figure > .yd-3d-hat,
+  #yd-shop-figure[data-av] > .yd-3d-hat,
+  #players .pl .yd-mascot-wrap > .yd-3d-hat,
+  #players .pl .yd-mascot-wrap[data-av] > .yd-3d-hat {
+    top: auto !important;
+    height: auto !important;
+    bottom: 77% !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+
+  /* Per-hat exact width & brim depth so all 4 flagged hats sit like hand-fitted 3D props! */
+  #yd-shop-figure > img[data-acc-id="h_cap"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="h_cap"] {
+    bottom: 74% !important;
+    width: 48% !important;
+  }
+  #yd-shop-figure > img[data-acc-id="h_beanie"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="h_beanie"] {
+    bottom: 73% !important;
+    width: 46% !important;
+  }
+  #yd-shop-figure > img[data-acc-id="party_hat"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="party_hat"] {
+    bottom: 81% !important;
+    width: 28% !important;
+  }
+  #yd-shop-figure > img[data-acc-id="wizard_hat"],
+  #players .pl .yd-mascot-wrap > img[data-acc-id="wizard_hat"] {
+    bottom: 79% !important;
+    width: 58% !important;
+  }
+
+  /* Subtle extra width for wide puppy head (data-av="1") */
+  #yd-shop-figure[data-av="1"] > img[data-acc-id="h_cap"],
+  #players .pl .yd-mascot-wrap[data-av="1"] > img[data-acc-id="h_cap"] { width: 54% !important; }
+  #yd-shop-figure[data-av="1"] > img[data-acc-id="h_beanie"],
+  #players .pl .yd-mascot-wrap[data-av="1"] > img[data-acc-id="h_beanie"] { width: 52% !important; }
+  #yd-shop-figure[data-av="1"] > img[data-acc-id="wizard_hat"],
+  #players .pl .yd-mascot-wrap[data-av="1"] > img[data-acc-id="wizard_hat"] { width: 64% !important; }
+</style>
+
 </body>
 </html>
