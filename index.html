@@ -9747,5 +9747,58 @@ if(false)(function(){
 })();
 </script>
 
+
+<style id="store-v81-hard-turn-lock-css">
+  body.yd-not-my-turn #roll {
+    opacity: 0.45 !important;
+    pointer-events: none !important;
+    filter: grayscale(0.55) !important;
+  }
+  body.yd-not-my-turn #cards {
+    pointer-events: none !important;
+    opacity: 0.72 !important;
+  }
+  /* Visually show it's watch-only mode on opponent's turn */
+  body.yd-not-my-turn canvas {
+    cursor: not-allowed !important;
+  }
+</style>
+<script id="store-v81-hard-turn-lock-js">
+(() => {
+  // Capture-phase HARD blocker: blocks REAL USER (e.isTrusted === true)
+  // taps/drags on #roll, #cards, AND the 3D dice cup <canvas> when it's NOT my turn!
+  // Programmatic remote synced clicks (e.isTrusted === false) STILL PASS through!
+  function isBlockedNow(){
+    return !!(window.__ydOnlineActive && !window.__ydRoomWaiting && document.body.classList.contains("yd-not-my-turn"));
+  }
+  function handler(e){
+    if (!e.isTrusted) return; // Allow remote synced playback!
+    if (!isBlockedNow()) return;
+    const t = e.target;
+    if (!t || typeof t.closest !== "function") return;
+    // Allow sheet collapse handle, BGM, sound, home/back button!
+    if (t.closest("#yd-sheet-handle") || t.closest("#yd-sheet-restore") || t.closest("#yd-bgm-btn") || t.closest("#snd") || t.closest('button[aria-label="첫 화면으로"]') || t.closest("#back")) {
+      return;
+    }
+    // Block roll button, score cards, and 3D dice cup canvas!
+    if (t.closest("#roll") || t.closest("#cards") || t.closest("#stage") || t.tagName === "CANVAS") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const b = document.getElementById("yd-live-dice-banner");
+      if (b) {
+        const tx = document.getElementById("rollTx")?.textContent || "상대방 차례예요!";
+        b.textContent = `🔒 ${tx.replace(/…$/, "")} (잠시 기다려 주세요)`;
+        b.style.display = "block";
+        clearTimeout(b._v81t);
+        b._v81t = setTimeout(() => { if (b.textContent.startsWith("🔒")) b.style.display = "none"; }, 1400);
+      }
+    }
+  }
+  ["click", "mousedown", "pointerdown", "touchstart", "touchmove"].forEach(ev => {
+    window.addEventListener(ev, handler, { capture: true, passive: false });
+  });
+})();
+</script>
+
 </body>
 </html>
