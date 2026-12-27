@@ -6410,7 +6410,7 @@ three/build/three.module.js:
       setTimeout(() => { document.getElementById("yd-p2p-copy").textContent = "코드 복사"; }, 1600);
     };
 
-    document.getElementById("yd-p2p-host").onclick = () => {
+    const __v73_noop_1 = () => {
       if (typeof Peer === "undefined") { setStatus("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
       roomCode = genCode();
       isHost = true; mySlot = 0; conns = [];
@@ -6490,7 +6490,7 @@ three/build/three.module.js:
       peer.on("error", err => setStatus("연결 오류: " + (err.type || err.message || "다시 시도해 주세요.")));
     };
 
-    document.getElementById("yd-p2p-join").onclick = () => {
+    const __v73_noop_2 = () => {
       const code = (document.getElementById("yd-p2p-join-input").value || "").replace(/\D/g, "").slice(0, 4);
       if (code.length !== 4) { setStatus("숫자 4자리를 정확히 입력해 주세요."); return; }
       if (isHost && code === roomCode) { setStatus("내가 만든 방이에요! 다른 기기(친구 폰)에서 이 코드를 입력해 주세요."); return; }
@@ -7322,7 +7322,7 @@ three/build/three.module.js:
         window.__ydCount = c;
       }
     }
-    const hostBtn = e.target.closest("#yd-p2p-host");
+    const hostBtn = null; /* v73 disabled legacy v38 host listener */
     if (hostBtn) {
       const onChip = document.querySelector("#yd-p2p-cnt .yd-chip.on");
       const n = onChip ? parseInt(onChip.getAttribute("data-cnt") || "2", 10) : (window.__ydSelectedCount || 2);
@@ -7676,6 +7676,11 @@ three/build/three.module.js:
       const myNick = getMyNick("방장");
       roomNames = [myNick];
       for (let i = 1; i < targetCount; i++) roomNames.push("대기 중...");
+      window.__ydOnlineNames = roomNames.slice(0, targetCount);
+      window.__ydOnlineActive = true;
+      window.__ydRoomWaiting = true;
+      window.__ydOnlineTarget = targetCount;
+      document.body.classList.add("yd-room-waiting");
       const codeEl = document.getElementById("yd-p2p-code");
       if (codeEl) codeEl.textContent = roomCode;
       const cardEl = document.getElementById("yd-p2p-code-card");
@@ -7708,6 +7713,8 @@ three/build/three.module.js:
       if (typeof Peer === "undefined") { setSt("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
       roomCode = code; isHost = false; mySlot = 1; activeConns = [];
       const myNick = getMyNick("친구");
+      window.__ydOnlineActive = true;
+      window.__ydOnlineTarget = 2;
       setSt(`방 [${code}] 연결 중...`);
       setPill(`방 ${code} · 연결 시도 중...`, false);
       try { if (peer) peer.destroy(); } catch {}
@@ -8954,6 +8961,38 @@ three/build/three.module.js:
     }
   };
   setInterval(stamp, 500);
+})();
+</script>
+
+
+<script id="store-v73-host-guest-verify-fix">
+(() => {
+  // Also ensure clicking #yd-p2p-host / #yd-p2p-join updates version stamp to v73
+  const stamp = () => {
+    const els = document.querySelectorAll("div");
+    els.forEach(el => {
+      if (el.textContent && el.textContent.includes("온라인 버전: v72")) {
+        el.textContent = "온라인 버전: v73 (P2P 단일 엔진 · 양쪽 동일 버전)";
+      }
+    });
+  };
+  setInterval(stamp, 400);
+
+  // HARD LOCK: During any online room (waiting or active), NEVER allow any text "랜덤 봇" inside #players!
+  const cleanPlayers = () => {
+    if (!window.__ydOnlineActive) return;
+    const names = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : [];
+    const waiting = !!window.__ydRoomWaiting;
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const b = pl.querySelector(":scope > b");
+      if (!b) return;
+      const target = names[i] || (waiting ? "대기 중..." : `친구${i}`);
+      if (b.textContent !== target && (names[i] || /랜덤|봇|^P[2-4]$/i.test(b.textContent || ""))) {
+        b.textContent = target;
+      }
+    });
+  };
+  setInterval(cleanPlayers, 100);
 })();
 </script>
 
