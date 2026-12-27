@@ -7763,7 +7763,7 @@ if(false)(function(){
       }
     }
 
-    if (e.target.closest("#home") || (e.target.closest("button") && /혼자하기/.test(e.target.closest("button").textContent || ""))) {
+    const __b = e.target.closest("button"); if ((__b && (/첫 화면으로/.test(__b.getAttribute("aria-label") || "") || __b.id === "back" || __b.id === "yd-pick-solo" || __b.id === "yd-solo-btn")) || false) {
       window.__ydOnlineActive = false;
       window.__ydOnlineNames = null;
       window.__ydRoomWaiting = false;
@@ -8955,7 +8955,7 @@ if(false)(function(){
     if (stEl && !stEl.dataset.v72) {
       stEl.dataset.v72 = "1";
       const tag = document.createElement("div");
-      tag.textContent = "온라인 버전: v75 (실시간 WebSocket · 통신사/와이파이 무관)";
+      tag.textContent = "온라인 버전: v76 (실시간 WebSocket · 점수판 접기/펼치기)";
       tag.style.cssText = "font-size:10px;color:#94a3b8;margin-top:4px;text-align:center;";
       stEl.insertAdjacentElement("afterend", tag);
     }
@@ -8972,7 +8972,7 @@ if(false)(function(){
     const els = document.querySelectorAll("div");
     els.forEach(el => {
       if (el.children.length === 0 && el.textContent && el.textContent.includes("온라인 버전: v72")) {
-        el.textContent = "온라인 버전: v75 (실시간 WebSocket · 통신사/와이파이 무관)";
+        el.textContent = "온라인 버전: v76 (실시간 WebSocket · 점수판 접기/펼치기)";
       }
     });
   };
@@ -9328,7 +9328,7 @@ if(false)(function(){
       }
     }
 
-    if (e.target.closest("#home") || (e.target.closest("button") && /혼자하기/.test(e.target.closest("button").textContent || ""))) {
+    const __b = e.target.closest("button"); if ((__b && (/첫 화면으로/.test(__b.getAttribute("aria-label") || "") || __b.id === "back" || __b.id === "yd-pick-solo" || __b.id === "yd-solo-btn")) || false) {
       window.__ydOnlineActive = false;
       window.__ydOnlineNames = null;
       window.__ydRoomWaiting = false;
@@ -9344,6 +9344,156 @@ if(false)(function(){
   setInterval(() => {
     if (window.__ydOnlineActive && Array.isArray(window.__ydOnlineNames)) applyOnlineNames();
   }, 220);
+})();
+</script>
+
+
+<style id="store-v76-sheet-handle-css">
+  #yd-sheet-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 28px;
+    border: none;
+    border-top: 1px solid rgba(15, 23, 42, 0.12);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(241,245,249,0.98));
+    color: #334155;
+    font: 800 11.5px/1 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 -4px 14px rgba(15,23,42,0.08);
+    border-radius: 14px 14px 0 0;
+    z-index: 50;
+  }
+  #yd-sheet-handle .yd-grip {
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: #94a3b8;
+    display: inline-block;
+  }
+  #yd-sheet-restore {
+    position: fixed;
+    left: 50%;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 9985;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(15,23,42,0.14);
+    background: rgba(255,255,255,0.96);
+    color: #0f172a;
+    font: 800 13px/1 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.22);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  body.yd-sheet-collapsed #yd-sheet-restore {
+    display: inline-flex;
+  }
+  body.yd-sheet-collapsed #panel,
+  body.yd-sheet-collapsed #yd-sheet-wrap {
+    transform: translateY(105%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  body.yd-sheet-collapsed #rollWrap,
+  body.yd-sheet-collapsed .hud-roll {
+    margin-bottom: 54px !important;
+  }
+  #panel, #yd-sheet-wrap {
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+</style>
+<script id="store-v76-sheet-handle-js">
+(() => {
+  let collapsed = false;
+  let dragStartY = null;
+
+  function findPanel(){
+    return document.getElementById("panel") || document.querySelector("#players")?.parentElement || null;
+  }
+
+  function setCollapsed(next){
+    collapsed = !!next;
+    document.body.classList.toggle("yd-sheet-collapsed", collapsed);
+    const btn = document.getElementById("yd-sheet-handle");
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(!collapsed));
+      const lbl = btn.querySelector(".yd-lbl");
+      if (lbl) lbl.textContent = collapsed ? "점수판 보기 ▲" : "점수판 접기 ▼";
+    }
+    const rst = document.getElementById("yd-sheet-restore");
+    if (rst) rst.style.display = collapsed ? "inline-flex" : "none";
+  }
+
+  function ensureControls(){
+    const players = document.getElementById("players");
+    const panel = findPanel();
+    const isGameVisible = !!(players && players.offsetParent !== null && document.getElementById("cards"));
+    let rst = document.getElementById("yd-sheet-restore");
+    if (!rst) {
+      rst = document.createElement("button");
+      rst.id = "yd-sheet-restore";
+      rst.type = "button";
+      rst.innerHTML = `<span style="width:24px;height:4px;border-radius:999px;background:#94a3b8;display:inline-block;"></span><span>점수판 보기 ▲</span>`;
+      rst.addEventListener("click", () => setCollapsed(false));
+      // Allow swipe UP on floating restore pill
+      rst.addEventListener("touchstart", (e) => { dragStartY = e.touches[0].clientY; }, { passive: true });
+      rst.addEventListener("touchmove", (e) => {
+        if (dragStartY !== null && dragStartY - e.touches[0].clientY > 28) {
+          dragStartY = null;
+          setCollapsed(false);
+        }
+      }, { passive: true });
+      rst.addEventListener("touchend", () => { dragStartY = null; }, { passive: true });
+      document.body.appendChild(rst);
+    }
+
+    if (!isGameVisible && !collapsed) {
+      rst.style.display = "none";
+      return;
+    }
+
+    if (players && !document.getElementById("yd-sheet-handle")) {
+      const handle = document.createElement("button");
+      handle.id = "yd-sheet-handle";
+      handle.type = "button";
+      handle.setAttribute("aria-expanded", "true");
+      handle.innerHTML = `<span class="yd-grip"></span><span class="yd-lbl">점수판 접기 ▼</span>`;
+      handle.addEventListener("click", (e) => {
+        e.preventDefault();
+        setCollapsed(!collapsed);
+      });
+      handle.addEventListener("touchstart", (e) => {
+        dragStartY = e.touches[0].clientY;
+      }, { passive: true });
+      handle.addEventListener("touchmove", (e) => {
+        if (dragStartY !== null && e.touches[0].clientY - dragStartY > 28) {
+          dragStartY = null;
+          setCollapsed(true);
+        }
+      }, { passive: true });
+      handle.addEventListener("touchend", () => { dragStartY = null; }, { passive: true });
+      if (players.parentElement) players.parentElement.insertBefore(handle, players);
+    }
+
+    // Reset collapsed when returning to lobby
+    const home = document.getElementById("home");
+    if (home && home.offsetParent !== null && getComputedStyle(home).display !== "none" && collapsed) {
+      setCollapsed(false);
+    }
+  }
+
+  setInterval(ensureControls, 300);
 })();
 </script>
 
