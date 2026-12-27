@@ -6367,7 +6367,43 @@ three/build/three.module.js:
       setStatus(`방 [${roomCode}] 생성 중...`);
       try { if (peer) peer.destroy(); } catch {}
       peer = new Peer(PREFIX + roomCode, { config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] } });
-      peer.on("open", () => setStatus(`대기 중 (1/${targetPlayers}명) · 코드: ${roomCode}`));
+      peer.on("open", () => {
+        setStatus(`대기 중 (1/${targetPlayers}명) · 코드: ${roomCode}`);
+        // Enter actual board immediately & show sleek top room-code waiting pill!
+        const obg = document.getElementById("yd-online-bg");
+        if (obg) obg.classList.remove("open");
+        if (window.__ydRebuildBoard) window.__ydRebuildBoard(targetPlayers);
+        const myNick = (window.__yacht && window.__yacht.G && window.__yacht.G.nick) || "방장";
+        const initNames = Array.from({length: targetPlayers}, (_, i) => i === 0 ? myNick : "대기 중...");
+        if (window.__yacht && window.__yacht.G) {
+          window.__yacht.G.names = initNames;
+          window.__yacht.G.scores = Array.from({length: targetPlayers}, () => ({}));
+          window.__yacht.G.cur = 0; window.__yacht.G.first = 0;
+        }
+        if (window.__ydBypassStart) window.__ydBypassStart();
+        const st = document.getElementById("st") || document.getElementById("ng");
+        if (st) st.click();
+        setTimeout(() => { const go = document.querySelector(".sheet .go"); if (go) go.click(); }, 150);
+        setTimeout(() => {
+          const go2 = document.querySelector(".sheet .go");
+          if (go2 && window.__yacht && window.__yacht.G && window.__yacht.G.screen !== "game") go2.click();
+        }, 360);
+        let pill = document.getElementById("yd-top-room-pill");
+        if (!pill) {
+          pill = document.createElement("button");
+          pill.id = "yd-top-room-pill";
+          pill.type = "button";
+          pill.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 46px);left:50%;transform:translateX(-50%);z-index:9990;padding:6px 14px;border-radius:999px;border:1.5px solid #f59e0b;background:rgba(17,24,39,.92);color:#fde68a;font:800 12px/1.2 -apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap;";
+          document.body.appendChild(pill);
+        }
+        pill.textContent = `방 ${roomCode} · 대기 중 (1/${targetPlayers}) · 탭하여 복사`;
+        pill.style.display = "block";
+        pill.onclick = () => {
+          try { navigator.clipboard.writeText(roomCode); } catch {}
+          pill.textContent = `방 ${roomCode} 복사됨! 친구 기다리는 중...`;
+          setTimeout(() => { pill.textContent = `방 ${roomCode} · 대기 중 (${roomNames.length}/${targetPlayers}) · 탭하여 복사`; }, 1800);
+        };
+      });
       peer.on("connection", conn => {
         conns.push(conn);
         conn.on("data", data => {
@@ -6375,9 +6411,17 @@ three/build/three.module.js:
             const gName = data.name || `친구${conns.length}`;
             roomNames.push(gName);
             setStatus(`연결됨 (${roomNames.length}/${targetPlayers}명)`);
+            const pill = document.getElementById("yd-top-room-pill");
+            if (pill) pill.textContent = `방 ${roomCode} · ${roomNames.length}/${targetPlayers}명 입장!`;
+            if (window.__yacht && window.__yacht.G) {
+              window.__yacht.G.names = Array.from({length: targetPlayers}, (_, i) => roomNames[i] || "대기 중...");
+            }
             if (roomNames.length >= targetPlayers) {
+              if (pill) {
+                pill.textContent = `방 ${roomCode} · 연결 완료! 시작합니다`;
+                setTimeout(() => { pill.style.display = "none"; }, 2200);
+              }
               broadcast({ type: "start", names: roomNames, count: targetPlayers });
-              startSyncedMatch(roomNames, targetPlayers);
             }
           } else {
             broadcast(data);
