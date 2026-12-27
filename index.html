@@ -5451,6 +5451,7 @@ three/build/three.module.js:
     });
   }
 
+  window.__ydRenderShopV13 = renderShopV13;
   function renderShopV13(){
     const fig = document.getElementById("yd-shop-figure");
     const firstMascot = document.querySelector("#yd-home-strip .mascot") || document.querySelector("#players .pl[data-p='0'] img");
@@ -5780,7 +5781,7 @@ three/build/three.module.js:
     if (t.closest("#yd-shop-cta")) {
       e.preventDefault(); e.stopPropagation();
       const sb = document.getElementById("yd-shop-bg");
-      if (sb) sb.classList.add("open");
+      if (sb) { if (window.__ydRenderShopV13) window.__ydRenderShopV13(); sb.classList.add("open"); }
       return;
     }
   }, true);
@@ -6097,6 +6098,56 @@ three/build/three.module.js:
       }, 500);
     }
   }, true);
+})();
+</script>
+
+
+<style id="store-v22-css">
+  /* 1. Hide mini 2-character switcher row — show ONLY the selected character! */
+  #yd-shop-char-row { display: none !important; }
+  /* 2. Guarantee silky-smooth scrollable 30-item grid inside Shop modal! */
+  #yd-shop-bg .yd-modal {
+    max-height: 88dvh !important;
+    height: 88dvh !important;
+  }
+  #yd-shop-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    max-height: none !important;
+    height: 100% !important;
+    overflow-y: scroll !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y !important;
+    padding-bottom: 24px !important;
+  }
+  .yd-modal-scroll {
+    touch-action: pan-y !important;
+    overscroll-behavior: contain !important;
+  }
+  /* Crisp 1-line tab label for 리본·오라(10) */
+  .yd-shop-tab { font-size: 11px !important; padding: 8px 4px !important; white-space: nowrap !important; }
+</style>
+<script id="store-v22-js">
+(function(){
+  // Stop game canvas touchmove/wheel handlers from hijacking scroll inside ANY modal!
+  function allowNativeScroll(e){
+    const insideScroll = e.target && e.target.closest && e.target.closest("#yd-shop-grid, .yd-modal-scroll, .yd-modal");
+    if (insideScroll) {
+      e.stopPropagation();
+    }
+  }
+  document.addEventListener("touchstart", allowNativeScroll, { capture: true, passive: true });
+  document.addEventListener("touchmove",  allowNativeScroll, { capture: true, passive: true });
+  document.addEventListener("wheel",      allowNativeScroll, { capture: true, passive: true });
+
+  // Double-guarantee Shop renders immediately whenever opened!
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#yd-shop-cta")) {
+      setTimeout(() => { if (window.__ydRenderShopV13) window.__ydRenderShopV13(); }, 0);
+    }
+  }, false);
 })();
 </script>
 
