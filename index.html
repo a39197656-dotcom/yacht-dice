@@ -6661,7 +6661,7 @@ three/build/three.module.js:
       // Write-only-when-changed nickname in <b>
       const b = pl.querySelector(":scope > b");
       if (b) {
-        const want = (i === 0) ? myNick : (window.__ydRoomWaiting ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)));
+        const want = (i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)));
         if (b.textContent !== want) b.textContent = want;
       }
       // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
@@ -7029,7 +7029,7 @@ three/build/three.module.js:
     return false;
   }
 
-  setInterval(() => {
+  false && setInterval(() => {
     if (botLock) return;
     if (!isSolo()) { botStep = 0; return; }
     const rollBtn = document.getElementById("roll");
@@ -7285,6 +7285,88 @@ three/build/three.module.js:
       document.body.classList.remove("yd-room-waiting");
     }
   }, true);
+})();
+</script>
+
+
+<script id="store-v40-smart-bot">
+(function(){
+  let busy = false;
+  function isSoloActive(){
+    if (window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) return false;
+    const b = document.getElementById("yd-online-badge");
+    return !!(b && b.style.display !== "none" && /SOLO|랜덤 봇/i.test(b.textContent || ""));
+  }
+  function isBotTurnNow(){
+    const pls = document.querySelectorAll("#players .pl");
+    if (pls.length < 2) return false;
+    if (pls[1].classList.contains("on") || pls[1].classList.contains("cur")) return true;
+    const st = [...document.querySelectorAll("[role=status], .status")].map(e => e.textContent || "").join(" ");
+    return /상대 차례|랜덤 봇 차례/.test(st);
+  }
+  function findScorableRows(){
+    const rows = [];
+    document.querySelectorAll("#cards .row[data-c]").forEach(r => {
+      const aria = r.getAttribute("aria-label") || "";
+      const m = aria.match(/예상\s*(\d+)점/);
+      if (m) {
+        rows.push({ el: r, score: parseInt(m[1], 10) });
+        return;
+      }
+      const c1 = r.querySelector(".cell[data-p='1']");
+      if (c1 && (c1.classList.contains("pv") || c1.classList.contains("p")) && /^\d+$/.test((c1.textContent || "").trim())) {
+        rows.push({ el: r, score: parseInt(c1.textContent.trim(), 10) });
+      }
+    });
+    return rows;
+  }
+
+  setInterval(() => {
+    if (busy || !isSoloActive() || !isBotTurnNow()) return;
+    const rb = document.getElementById("roll");
+    if (!rb) return;
+    const txt = (rb.textContent || "").trim();
+    if (rb.disabled || /흔드는|구르는|기록/.test(txt)) return;
+
+    const scorable = findScorableRows();
+    // Phase 1: Roll dice first if no scorable preview yet
+    if (scorable.length === 0 || /^굴리기/.test(txt)) {
+      busy = true;
+      setTimeout(() => {
+        const rb2 = document.getElementById("roll");
+        if (rb2 && !rb2.disabled && isBotTurnNow()) rb2.click();
+        setTimeout(() => { busy = false; }, 2400);
+      }, 650);
+      return;
+    }
+
+    // Phase 2: Dice settled! Automatically pick the BEST hand (highest score) and register it!
+    busy = true;
+    setTimeout(() => {
+      if (!isBotTurnNow()) { busy = false; return; }
+      const fresh = findScorableRows();
+      if (!fresh.length) { busy = false; return; }
+      fresh.sort((a, b) => b.score - a.score);
+      // Prefer highest score; if tied at 0, pick random open slot
+      const topScore = fresh[0].score;
+      const topOnes = fresh.filter(x => x.score === topScore);
+      const pick = topOnes[Math.floor(Math.random() * topOnes.length)];
+      pick.el.click();
+      setTimeout(() => { busy = false; }, 1400);
+    }, 900);
+  }, 450);
+
+  // Also ensure P2..Pn in online waiting room always display "대기 중..."
+  setInterval(() => {
+    if (window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) {
+      document.querySelectorAll("#players .pl").forEach((pl, i) => {
+        if (i > 0) {
+          const b = pl.querySelector(":scope > b");
+          if (b && b.textContent !== "대기 중...") b.textContent = "대기 중...";
+        }
+      });
+    }
+  }, 250);
 })();
 </script>
 
