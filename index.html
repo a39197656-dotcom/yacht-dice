@@ -6824,7 +6824,7 @@ three/build/three.module.js:
       }, 950);
     }
   }
-  setInterval(tickBot, 500);
+  /* replaced by v38 DOM bot */
 })();
 </script>
 
@@ -6937,6 +6937,141 @@ three/build/three.module.js:
       }, 30);
     }
   }, true);
+})();
+</script>
+
+
+<script id="store-v38-dom-bot-and-4p-fix">
+(function(){
+  // A) Sync 2/3/4인 대전 choice directly to #yd-p2p-cnt .yd-chip[data-cnt]
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.textContent || "").trim();
+    let cnt = btn.getAttribute("data-cnt");
+    if (!cnt && btn.closest("#yd-pcount-flow-bg")) {
+      if (/^2인/.test(txt)) cnt = "2";
+      else if (/^3인/.test(txt)) cnt = "3";
+      else if (/^4인/.test(txt)) cnt = "4";
+    }
+    if (cnt && /^[234]$/.test(cnt)) {
+      window.__ydSelectedCount = parseInt(cnt, 10);
+      window.__ydCount = window.__ydSelectedCount;
+      setTimeout(() => {
+        const chip = document.querySelector(`#yd-p2p-cnt .yd-chip[data-cnt="${cnt}"]`);
+        if (chip && !chip.classList.contains("on")) chip.click();
+      }, 40);
+    }
+  }, true);
+
+  // B) Guarantee mascots exist on ALL #players .pl buttons whenever board rebuilds!
+  const AV_NAMES = ["penguin", "puppy", "duck", "dino"];
+  function ensureAllMascots(){
+    const pls = document.querySelectorAll("#players .pl");
+    if (!pls.length) return;
+    let savedAvs = [0, 1, 2, 3];
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.avatars)) savedAvs = m.avatars;
+    } catch {}
+    const mascotSrcs = {};
+    // Harvest data URI sources from lobby player modal or existing mascot imgs
+    document.querySelectorAll("img[data-av]").forEach(im => {
+      const k = im.getAttribute("data-av");
+      if (k && im.src && im.src.startsWith("data:")) mascotSrcs[k] = im.src;
+    });
+    if (window.__ydMascots) Object.assign(mascotSrcs, window.__ydMascots);
+
+    pls.forEach((pl, i) => {
+      if (!pl.querySelector("img.yd-pl-mascot")) {
+        const avIdx = (savedAvs[i] != null) ? savedAvs[i] : (i % 4);
+        const avKey = AV_NAMES[avIdx] || "penguin";
+        const src = mascotSrcs[avKey] || mascotSrcs["penguin"] || "";
+        if (src) {
+          const wrap = document.createElement("span");
+          wrap.className = "yd-mascot-wrap";
+          wrap.setAttribute("data-av", String(avIdx));
+          const img = document.createElement("img");
+          img.className = "yd-pl-mascot";
+          img.alt = "";
+          img.setAttribute("data-av", avKey);
+          img.src = src;
+          wrap.appendChild(img);
+          pl.insertBefore(wrap, pl.firstChild);
+        }
+      }
+      // In waiting online room, keep P1..Pn labeled 대기 중... until joined
+      const pill = document.getElementById("yd-top-room-pill");
+      if (pill && pill.style.display === "block" && /대기 중/.test(pill.textContent || "") && i > 0) {
+        const b = pl.querySelector(":scope > b");
+        if (b && b.textContent === "랜덤 봇") b.textContent = `대기 중...`;
+      }
+    });
+  }
+  setInterval(ensureAllMascots, 350);
+
+  // C) Pure DOM-driven RANDOM BOT runner (zero dependency on window.__yacht!)
+  let botLock = false;
+  let botStep = 0; // 0 = ready to roll, 1 = rolled once (can pick score or reroll)
+  function isSolo(){
+    const b = document.getElementById("yd-online-badge");
+    return !!(b && b.style.display !== "none" && /SOLO|랜덤 봇/i.test(b.textContent || ""));
+  }
+  function isBotTurn(){
+    const pls = document.querySelectorAll("#players .pl");
+    if (pls.length < 2) return false;
+    if (pls[1].classList.contains("cur")) return true;
+    const statuses = [...document.querySelectorAll("[role=status], .status, #msg, #turn")].map(el => el.textContent || "").join(" ");
+    if (/상대 차례|랜덤 봇 차례/.test(statuses)) return true;
+    return false;
+  }
+
+  setInterval(() => {
+    if (botLock) return;
+    if (!isSolo()) { botStep = 0; return; }
+    const rollBtn = document.getElementById("roll");
+    if (!rollBtn) { botStep = 0; return; }
+    if (!isBotTurn()) { botStep = 0; return; }
+
+    const rbText = (rollBtn.textContent || "").trim();
+    if (rollBtn.disabled || /흔드는|구르는|기록/.test(rbText)) return;
+
+    const previewCells = [...document.querySelectorAll("#cards .row[data-c]")].filter(r => {
+      const c = r.querySelector(".cell[data-p='1']");
+      return c && c.classList.contains("pv");
+    });
+
+    // Need to roll first (no preview cells yet, or button says 굴리기)
+    if (previewCells.length === 0 || /^굴리기/.test(rbText)) {
+      botLock = true;
+      setTimeout(() => {
+        const rb = document.getElementById("roll");
+        if (rb && !rb.disabled) rb.click();
+        botStep = 1;
+        setTimeout(() => { botLock = false; }, 2200);
+      }, 600);
+      return;
+    }
+
+    // Dice settled and preview scores visible! Pick best available score for P2!
+    if (previewCells.length > 0) {
+      botLock = true;
+      setTimeout(() => {
+        let bestRow = null;
+        let bestVal = -1;
+        previewCells.forEach(r => {
+          const c = r.querySelector(".cell[data-p='1']");
+          const v = parseInt((c && c.textContent || "").trim(), 10);
+          const n = isNaN(v) ? 0 : v;
+          if (n > bestVal) { bestVal = n; bestRow = r; }
+        });
+        if (!bestRow) bestRow = previewCells[Math.floor(Math.random() * previewCells.length)];
+        if (bestRow) bestRow.click();
+        botStep = 0;
+        setTimeout(() => { botLock = false; }, 1200);
+      }, 950);
+    }
+  }, 450);
 })();
 </script>
 
