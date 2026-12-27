@@ -6548,7 +6548,7 @@ three/build/three.module.js:
         const engineNick = (y && y.G && y.G.nick && y.G.nick !== "나") ? String(y.G.nick).trim() : "";
         const realP0 = engineNick || savedNick || ((names[0] && names[0] !== "나") ? String(names[0]).trim() : "") || "나";
         const want = (i === 0) ? realP0 : (document.body.classList.contains("yd-room-waiting") ? ((names[i] && String(names[i]).trim()) || "대기 중...") : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)));
-        if (b.textContent !== want) b.textContent = want;
+        /* v50: disabled duplicate nickname writer so single canonical loop owns all player names (zero flicker!) */
         b.style.gridColumn = "2";
         b.style.textAlign = "left";
       }
