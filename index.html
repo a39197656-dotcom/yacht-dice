@@ -832,6 +832,32 @@ td:first-child{font:700 14.5px var(--serif);white-space:nowrap;padding-right:14p
   }
 </style>
 
+
+<style id="store-v31-score-fix">
+  #players .pl > b {
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  #players .pl > span:not(.yd-mascot-wrap) {
+    flex: 0 0 auto !important;
+    min-width: 22px !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    color: #111827 !important;
+    margin-left: 4px !important;
+    padding-right: 4px !important;
+    text-align: right !important;
+  }
+</style>
+
 </head>
 <body>
 <div id="app" data-s="home">
@@ -5059,15 +5085,15 @@ three/build/three.module.js:
     party_hat: `<svg viewBox="0 0 64 46" width="100%" height="100%"><path d="M32 5L12 42h40z" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2.5"/><circle cx="32" cy="6" r="5" fill="#facc15"/><path d="M19 30l24-8M15 38l30-9" stroke="#fde047" stroke-width="3"/></svg>`,
   };
   const ITEMS = [
-    { id:"sunglasses", cat:"glasses", name:"블랙 선글라스", price:80 },
-    { id:"round_glass", cat:"glasses", name:"동그란 안경", price:60 },
-    { id:"heart_glass", cat:"glasses", name:"하트 선글라스", price:120 },
-    { id:"crown", cat:"hat", name:"황금 왕관", price:150 },
-    { id:"ribbon", cat:"hat", name:"핑크 리본핀", price:70 },
-    { id:"party_hat", cat:"hat", name:"파티 고깔", price:90 },
-    { id:"yd-aura-star", cat:"aura", name:"별빛 점선 오라", price:180 },
-    { id:"yd-aura-gold", cat:"aura", name:"황금빛 오라", price:140 },
-    { id:"yd-aura-fire", cat:"aura", name:"승리 불꽃 오라", price:220 },
+    { id:"sunglasses", cat:"glasses", name:"블랙 선글라스", price:0 },
+    { id:"round_glass", cat:"glasses", name:"동그란 안경", price:0 },
+    { id:"heart_glass", cat:"glasses", name:"하트 선글라스", price:0 },
+    { id:"crown", cat:"hat", name:"황금 왕관", price:0 },
+    { id:"ribbon", cat:"hat", name:"핑크 리본핀", price:0 },
+    { id:"party_hat", cat:"hat", name:"파티 고깔", price:0 },
+    { id:"yd-aura-star", cat:"aura", name:"별빛 점선 오라", price:0 },
+    { id:"yd-aura-gold", cat:"aura", name:"황금빛 오라", price:0 },
+    { id:"yd-aura-fire", cat:"aura", name:"승리 불꽃 오라", price:0 },
   ];
 
   function loadShop(){
@@ -5429,39 +5455,39 @@ three/build/three.module.js:
   const ITEMS_V13 = [
     // 안경 10종 (무료 ~ 420C)
     { id:"round_glass", cat:"glasses", name:"골드 동그란 안경", price:0,   tier:"무료",   slot:"yd-3d-glasses" },
-    { id:"g_tort",      cat:"glasses", name:"뿔테 데일리 안경", price:40,  tier:"입문",   slot:"yd-3d-glasses" },
-    { id:"g_silver",    cat:"glasses", name:"실버 무테 안경",   price:60,  tier:"입문",   slot:"yd-3d-glasses" },
-    { id:"sunglasses",  cat:"glasses", name:"블랙 선글라스",    price:80,  tier:"인기",   slot:"yd-3d-glasses" },
-    { id:"g_white",     cat:"glasses", name:"화이트 레트로",    price:100, tier:"인기",   slot:"yd-3d-glasses" },
-    { id:"heart_glass", cat:"glasses", name:"핑크 하트 안경",   price:130, tier:"인기",   slot:"yd-3d-glasses" },
-    { id:"g_cat",       cat:"glasses", name:"라벤더 캣아이",    price:160, tier:"레어",   slot:"yd-3d-glasses" },
-    { id:"g_cyan",      cat:"glasses", name:"민트 바이저 쉐이드",price:220, tier:"레어",   slot:"yd-3d-glasses" },
-    { id:"g_pixel",     cat:"glasses", name:"레드 픽셀 썬글",   price:280, tier:"에픽",   slot:"yd-3d-glasses" },
-    { id:"g_star",      cat:"glasses", name:"골드 스타 파티안경",price:380, tier:"전설",   slot:"yd-3d-glasses" },
+    { id:"g_tort",      cat:"glasses", name:"뿔테 데일리 안경", price:0,  tier:"입문",   slot:"yd-3d-glasses" },
+    { id:"g_silver",    cat:"glasses", name:"실버 무테 안경",   price:0,  tier:"입문",   slot:"yd-3d-glasses" },
+    { id:"sunglasses",  cat:"glasses", name:"블랙 선글라스",    price:0,  tier:"인기",   slot:"yd-3d-glasses" },
+    { id:"g_white",     cat:"glasses", name:"화이트 레트로",    price:0, tier:"인기",   slot:"yd-3d-glasses" },
+    { id:"heart_glass", cat:"glasses", name:"핑크 하트 안경",   price:0, tier:"인기",   slot:"yd-3d-glasses" },
+    { id:"g_cat",       cat:"glasses", name:"라벤더 캣아이",    price:0, tier:"레어",   slot:"yd-3d-glasses" },
+    { id:"g_cyan",      cat:"glasses", name:"민트 바이저 쉐이드",price:0, tier:"레어",   slot:"yd-3d-glasses" },
+    { id:"g_pixel",     cat:"glasses", name:"레드 픽셀 썬글",   price:0, tier:"에픽",   slot:"yd-3d-glasses" },
+    { id:"g_star",      cat:"glasses", name:"골드 스타 파티안경",price:0, tier:"전설",   slot:"yd-3d-glasses" },
 
     // 모자 10종 (무료 ~ 500C)
     { id:"h_cap",       cat:"hat", name:"레드 볼캡",         price:0,   tier:"무료",   slot:"yd-3d-hat" },
-    { id:"party_hat",   cat:"hat", name:"파티 고깔모자",     price:50,  tier:"입문",   slot:"yd-3d-hat" },
-    { id:"h_beanie",    cat:"hat", name:"포근 니트 비니",    price:80,  tier:"입문",   slot:"yd-3d-hat" },
-    { id:"h_bucket",    cat:"hat", name:"민트 버킷햇",       price:110, tier:"인기",   slot:"yd-3d-hat" },
-    { id:"h_straw",     cat:"hat", name:"여름 밀짚모자",     price:140, tier:"인기",   slot:"yd-3d-hat" },
-    { id:"h_bear",      cat:"hat", name:"곰돌이 귀 머리띠",  price:180, tier:"레어",   slot:"yd-3d-hat" },
-    { id:"h_bunny",     cat:"hat", name:"토끼 귀 머리띠",    price:210, tier:"레어",   slot:"yd-3d-hat" },
-    { id:"headset",     cat:"hat", name:"게이머 헤드셋",     price:260, tier:"에픽",   slot:"yd-3d-headset" },
-    { id:"wizard_hat",  cat:"hat", name:"별빛 마법모자",     price:320, tier:"에픽",   slot:"yd-3d-hat" },
-    { id:"crown",       cat:"hat", name:"황금 로열 왕관",    price:450, tier:"전설",   slot:"yd-3d-hat" },
+    { id:"party_hat",   cat:"hat", name:"파티 고깔모자",     price:0,  tier:"입문",   slot:"yd-3d-hat" },
+    { id:"h_beanie",    cat:"hat", name:"포근 니트 비니",    price:0,  tier:"입문",   slot:"yd-3d-hat" },
+    { id:"h_bucket",    cat:"hat", name:"민트 버킷햇",       price:0, tier:"인기",   slot:"yd-3d-hat" },
+    { id:"h_straw",     cat:"hat", name:"여름 밀짚모자",     price:0, tier:"인기",   slot:"yd-3d-hat" },
+    { id:"h_bear",      cat:"hat", name:"곰돌이 귀 머리띠",  price:0, tier:"레어",   slot:"yd-3d-hat" },
+    { id:"h_bunny",     cat:"hat", name:"토끼 귀 머리띠",    price:0, tier:"레어",   slot:"yd-3d-hat" },
+    { id:"headset",     cat:"hat", name:"게이머 헤드셋",     price:0, tier:"에픽",   slot:"yd-3d-headset" },
+    { id:"wizard_hat",  cat:"hat", name:"별빛 마법모자",     price:0, tier:"에픽",   slot:"yd-3d-hat" },
+    { id:"crown",       cat:"hat", name:"황금 로열 왕관",    price:0, tier:"전설",   slot:"yd-3d-hat" },
 
     // 리본·오라 10종 (무료 ~ 550C)
     { id:"ribbon",         cat:"neck", name:"루비 리본",        price:0,   tier:"무료",   slot:"yd-3d-ribbon" },
-    { id:"yd-aura-mint",   cat:"aura", name:"민트 소프트 오라", price:60,  tier:"입문",   slot:"aura" },
-    { id:"yd-aura-sky",    cat:"aura", name:"스카이 점선 오라", price:90,  tier:"입문",   slot:"aura" },
-    { id:"yd-aura-pink",   cat:"aura", name:"러블리 핑크 오라", price:130, tier:"인기",   slot:"aura" },
-    { id:"yd-aura-purple", cat:"aura", name:"라벤더 별빛 오라", price:170, tier:"레어",   slot:"aura" },
-    { id:"yd-aura-ice",    cat:"aura", name:"아이스 글로우",    price:220, tier:"레어",   slot:"aura" },
-    { id:"yd-aura-star",   cat:"aura", name:"별빛 점선 오라",   price:280, tier:"에픽",   slot:"aura" },
-    { id:"yd-aura-fire",   cat:"aura", name:"승리 불꽃 오라",   price:350, tier:"에픽",   slot:"aura" },
-    { id:"yd-aura-rainbow",cat:"aura", name:"레인보우 오라",    price:440, tier:"전설",   slot:"aura" },
-    { id:"yd-aura-royal",  cat:"aura", name:"마스터 골드 오라", price:550, tier:"마스터", slot:"aura" },
+    { id:"yd-aura-mint",   cat:"aura", name:"민트 소프트 오라", price:0,  tier:"입문",   slot:"aura" },
+    { id:"yd-aura-sky",    cat:"aura", name:"스카이 점선 오라", price:0,  tier:"입문",   slot:"aura" },
+    { id:"yd-aura-pink",   cat:"aura", name:"러블리 핑크 오라", price:0, tier:"인기",   slot:"aura" },
+    { id:"yd-aura-purple", cat:"aura", name:"라벤더 별빛 오라", price:0, tier:"레어",   slot:"aura" },
+    { id:"yd-aura-ice",    cat:"aura", name:"아이스 글로우",    price:0, tier:"레어",   slot:"aura" },
+    { id:"yd-aura-star",   cat:"aura", name:"별빛 점선 오라",   price:0, tier:"에픽",   slot:"aura" },
+    { id:"yd-aura-fire",   cat:"aura", name:"승리 불꽃 오라",   price:0, tier:"에픽",   slot:"aura" },
+    { id:"yd-aura-rainbow",cat:"aura", name:"레인보우 오라",    price:0, tier:"전설",   slot:"aura" },
+    { id:"yd-aura-royal",  cat:"aura", name:"마스터 골드 오라", price:0, tier:"마스터", slot:"aura" },
   ];
 
   function loadShop(){
