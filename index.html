@@ -6373,6 +6373,7 @@ three/build/three.module.js:
         const obg = document.getElementById("yd-online-bg");
         if (obg) obg.classList.remove("open");
         if (window.__ydRebuildBoard) window.__ydRebuildBoard(targetPlayers);
+        setTimeout(() => { if (window.__ydRebuildBoard) window.__ydRebuildBoard(targetPlayers); if (window.__yacht && window.__yacht.G) { const mn = window.__yacht.G.nick || "방장"; window.__yacht.G.names = Array.from({length: targetPlayers}, (_, i) => i === 0 ? mn : "대기 중..."); window.__yacht.G.scores = Array.from({length: targetPlayers}, () => ({})); } }, 450);
         const myNick = (window.__yacht && window.__yacht.G && window.__yacht.G.nick) || "방장";
         const initNames = Array.from({length: targetPlayers}, (_, i) => i === 0 ? myNick : "대기 중...");
         if (window.__yacht && window.__yacht.G) {
@@ -6675,6 +6676,155 @@ three/build/three.module.js:
     });
   }
   setInterval(updateOnce, 600);
+})();
+</script>
+
+
+<style id="store-v36-flex-lock">
+  #players {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #players .pl {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    padding: 6px 8px !important;
+    height: 46px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #players .pl > .yd-mascot-wrap,
+  #players .pl > img.yd-pl-mascot {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    position: relative !important;
+    margin: 0 !important;
+    transform: none !important;
+    pointer-events: none !important;
+  }
+  #players .pl > .yd-mascot-wrap > img.yd-pl-mascot {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain !important;
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+  }
+  #players .pl > b {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+  }
+  #players .pl > svg {
+    display: none !important;
+  }
+  #players .pl > span:not(.yd-mascot-wrap) {
+    flex: 0 0 auto !important;
+    position: static !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+  }
+</style>
+
+<script id="store-v36-bot-and-rooms">
+(function(){
+  // 1) Track chosen player count (2 / 3 / 4) across EVERY button click!
+  window.__ydSelectedCount = window.__ydSelectedCount || 2;
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const t = (btn.textContent || "").trim();
+    const dp = btn.getAttribute("data-pcount") || btn.getAttribute("data-n");
+    if (dp && /^[234]$/.test(dp)) {
+      window.__ydSelectedCount = parseInt(dp, 10);
+      window.__ydCount = window.__ydSelectedCount;
+    } else if (/^2인/.test(t) && btn.closest("#yd-pcount-flow-bg")) {
+      window.__ydSelectedCount = 2; window.__ydCount = 2;
+    } else if (/^3인/.test(t) && btn.closest("#yd-pcount-flow-bg")) {
+      window.__ydSelectedCount = 3; window.__ydCount = 3;
+    } else if (/^4인/.test(t) && btn.closest("#yd-pcount-flow-bg")) {
+      window.__ydSelectedCount = 4; window.__ydCount = 4;
+    }
+  }, true);
+
+  // 2) Guaranteed automatic RANDOM BOT runner when SOLO mode & P2 turn!
+  let botBusy = false;
+  function isSoloMode(){
+    const b = document.getElementById("yd-online-badge");
+    return !!(b && b.style.display !== "none" && /SOLO|랜덤 봇/i.test(b.textContent || ""));
+  }
+  function tickBot(){
+    if (botBusy) return;
+    const y = window.__yacht;
+    if (!y || !y.G || y.G.screen !== "game") return;
+    if (!isSoloMode()) return;
+    if (y.G.cur !== 1) return;
+    if (y.G.state === "GAMEOVER" || y.G.state === "SHAKING" || y.G.state === "ROLLING") return;
+
+    const rollBtn = document.getElementById("roll");
+    const openRows = [...document.querySelectorAll("#cards .row[data-c]")].filter(r => {
+      const p1Cell = r.querySelector(".cell[data-p='1']");
+      return p1Cell && (p1Cell.textContent.trim() === "" || p1Cell.classList.contains("pv"));
+    });
+
+    if (rollBtn && !rollBtn.disabled && (y.G.rolls === 0 || y.G.left === 3 || openRows.length === 0)) {
+      botBusy = true;
+      setTimeout(() => {
+        const rb = document.getElementById("roll");
+        if (rb && !rb.disabled) rb.click();
+        setTimeout(() => { botBusy = false; }, 1600);
+      }, 650);
+      return;
+    }
+
+    // Score settled dice on best available cell!
+    if (openRows.length > 0 && (y.G.left < 3 || y.G.rolls > 0 || (rollBtn && rollBtn.disabled === false))) {
+      botBusy = true;
+      setTimeout(() => {
+        let bestRow = null;
+        let bestScore = -1;
+        document.querySelectorAll("#cards .row[data-c]").forEach(r => {
+          const c = r.querySelector(".cell[data-p='1']");
+          if (!c) return;
+          const isPv = c.classList.contains("pv");
+          const txt = c.textContent.trim();
+          if (!isPv && txt !== "") return;
+          const val = parseInt(txt, 10);
+          const sc = isNaN(val) ? 0 : val;
+          if (sc > bestScore) { bestScore = sc; bestRow = r; }
+        });
+        if (!bestRow) bestRow = openRows[Math.floor(Math.random() * openRows.length)];
+        if (bestRow) bestRow.click();
+        setTimeout(() => { botBusy = false; }, 1000);
+      }, 950);
+    }
+  }
+  setInterval(tickBot, 500);
 })();
 </script>
 
