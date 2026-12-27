@@ -7680,9 +7680,9 @@ three/build/three.module.js:
     if (cat === "threes" && score >= 9) return 150 + score;
     // Save Choice for high totals or late game!
     if (cat === "choice") {
-      if (score >= 24) return 210 + score;
-      if (openCount <= 4) return 140 + score;
-      return score - 25;
+      if (score >= 26) return 250 + score;
+      if (openCount <= 3) return 190 + score;
+      return Math.max(10, score - 20);
     }
     // Zero-penalty sacrifice order when nothing hits
     if (score === 0) {
@@ -7715,17 +7715,18 @@ three/build/three.module.js:
     // Score settled dice strategically!
     const ranked = opts.map(o => ({ ...o, v: evalStrategicValue(o, opts.length) })).sort((a, b) => b.v - a.v);
     const best = ranked[0];
-    const canReroll = /다시 굴리기/.test(txt) && botRerolls < 1;
+    const canReroll = /다시 굴리기/.test(txt) && botRerolls < 2;
 
-    // Reroll once if no great combo yet!
-    if (canReroll && best.v < 150) {
+    // Human-like full 3-roll strategy: reroll on roll 1 unless Yacht/L.Straight/FullHouse/4Kind/big upper; reroll on roll 2 unless solid combo!
+    const needThreshold = (botRerolls === 0) ? 260 : 185;
+    if (canReroll && best.v < needThreshold) {
       botRerolls++;
       busy = true;
       setTimeout(() => {
         const rb2 = document.getElementById("roll");
-        if (rb2 && !rb2.disabled && isBotTurn()) rb2.click();
-        setTimeout(() => { busy = false; }, 2400);
-      }, 700);
+        if (rb2 && !rb2.disabled && isBotTurn()) { rb2.click(); }
+        setTimeout(() => { busy = false; }, 2600);
+      }, 850);
       return;
     }
 
@@ -7735,7 +7736,7 @@ three/build/three.module.js:
     setTimeout(() => {
       if (!isBotTurn()) { busy = false; return; }
       const fresh = readOptions().map(o => ({ ...o, v: evalStrategicValue(o, opts.length) })).sort((a, b) => b.v - a.v);
-      if (fresh.length) fresh[0].el.click();
+      if (fresh.length) { const p = fresh[0]; p.el.click(); }
       setTimeout(() => { busy = false; }, 1400);
     }, 850);
   }, 500);
