@@ -6661,7 +6661,7 @@ three/build/three.module.js:
       // Write-only-when-changed nickname in <b>
       const b = pl.querySelector(":scope > b");
       if (b) {
-        const want = (i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`)));
+        const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null; const want = (onNames && onNames[i]) ? String(onNames[i]).trim() : ((i === 0) ? myNick : ((window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) ? "대기 중..." : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`))));
         if (b.textContent !== want) b.textContent = want;
       }
       // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
@@ -7367,6 +7367,245 @@ three/build/three.module.js:
       });
     }
   }, 250);
+})();
+</script>
+
+
+<script id="store-v41-real-p2p-sync">
+(function(){
+  const PREFIX = "yacht-dice-room-";
+  function getMyNick(fallback){
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나") return String(m.names[0]).trim();
+      const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
+      if (p.nick) return String(p.nick).trim();
+    } catch {}
+    return fallback || "플레이어";
+  }
+
+  let activeConns = [];
+  let isHost41 = false;
+  let mySlot41 = 0;
+  let roomCode41 = "";
+  let roomNames41 = [];
+  let target41 = 2;
+  let peer41 = null;
+  let remoteLock = false;
+
+  function broadcast41(msg){
+    activeConns.forEach(c => { try { if (c && c.open) c.send(msg); } catch {} });
+  }
+  function setSt(t){
+    const el = document.getElementById("yd-p2p-status");
+    if (el) el.textContent = t;
+  }
+  function setPill(t, autoHide){
+    let p = document.getElementById("yd-top-room-pill");
+    if (!p) {
+      p = document.createElement("button");
+      p.id = "yd-top-room-pill";
+      p.type = "button";
+      p.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 46px);left:50%;transform:translateX(-50%);z-index:9990;padding:6px 14px;border-radius:999px;border:1.5px solid #f59e0b;background:rgba(17,24,39,.92);color:#fde68a;font:800 12px/1.2 -apple-system,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap;";
+      document.body.appendChild(p);
+    }
+    p.textContent = t;
+    p.style.display = "block";
+    p.onclick = () => {
+      try { navigator.clipboard.writeText(roomCode41); } catch {}
+      p.textContent = `방 ${roomCode41} 복사됨! 친구가 입력하면 자동 시작`;
+    };
+    if (autoHide) setTimeout(() => { if (p) p.style.display = "none"; }, 2600);
+  }
+
+  function enterOnlineBoard(names, count, isWaiting){
+    window.__ydOnlineNames = names.slice();
+    window.__ydOnlineActive = true;
+    window.__ydRoomWaiting = !!isWaiting;
+    document.body.classList.toggle("yd-room-waiting", !!isWaiting);
+
+    const obg = document.getElementById("yd-online-bg");
+    if (obg) obg.classList.remove("open");
+    const sb = document.getElementById("yd-online-badge");
+    if (sb) {
+      sb.textContent = `ONLINE ${roomCode41} · ${names.length}/${count}명`;
+      sb.style.display = isWaiting ? "none" : "";
+      if (!isWaiting) sb.classList.add("show");
+    }
+
+    if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
+    if (window.__ydBypassStart) window.__ydBypassStart();
+    const st = document.getElementById("st") || document.getElementById("ng");
+    if (st && !document.querySelector("#players .pl")) st.click();
+    setTimeout(() => { const go = document.querySelector(".sheet .go"); if (go) go.click(); }, 180);
+    setTimeout(() => {
+      if (window.__ydRebuildBoard) window.__ydRebuildBoard(count);
+      document.querySelectorAll("#players .pl").forEach((pl, i) => {
+        const b = pl.querySelector(":scope > b");
+        if (b) b.textContent = names[i] || "대기 중...";
+      });
+      const rb = document.getElementById("roll");
+      if (rb) {
+        if (isWaiting) {
+          rb.disabled = true;
+          rb.textContent = `상대 입장 대기 중... (${names.filter(x => x !== "대기 중...").length}/${count})`;
+        } else {
+          rb.disabled = false;
+          rb.textContent = "굴리기";
+        }
+      }
+    }, 520);
+  }
+
+  function onData41(data){
+    if (!data || !data.type) return;
+    if (data.type === "start") {
+      roomNames41 = data.names || [];
+      target41 = data.count || 2;
+      enterOnlineBoard(roomNames41, target41, false);
+      setPill(`방 ${roomCode41} · 연결 완료! (${roomNames41.join(" vs ")})`, true);
+      return;
+    }
+    if (data.type === "roll") {
+      remoteLock = true;
+      const rb = document.getElementById("roll");
+      if (rb && !rb.disabled) rb.click();
+      setTimeout(() => { remoteLock = false; }, 350);
+      return;
+    }
+    if (data.type === "score" && data.cat) {
+      remoteLock = true;
+      const row = document.querySelector(`#cards .row[data-c="${data.cat}"]`);
+      if (row) row.click();
+      setTimeout(() => { remoteLock = false; }, 350);
+    }
+  }
+
+  // Intercept Host / Join clicks in capture phase to override legacy v24 handlers cleanly!
+  document.addEventListener("click", (e) => {
+    const hostBtn = e.target.closest("#yd-p2p-host");
+    if (hostBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (typeof Peer === "undefined") { setSt("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
+      const onChip = document.querySelector("#yd-p2p-cnt .yd-chip.on");
+      target41 = onChip ? parseInt(onChip.getAttribute("data-cnt") || "2", 10) : (window.__ydOnlineTarget || 2);
+      roomCode41 = String(Math.floor(1000 + Math.random() * 9000));
+      isHost41 = true; mySlot41 = 0; activeConns = [];
+      const myNick = getMyNick("방장");
+      roomNames41 = [myNick];
+      for (let i = 1; i < target41; i++) roomNames41.push("대기 중...");
+      const codeEl = document.getElementById("yd-p2p-code");
+      if (codeEl) codeEl.textContent = roomCode41;
+      const cardEl = document.getElementById("yd-p2p-code-card");
+      if (cardEl) cardEl.style.display = "block";
+      setSt(`방 [${roomCode41}] 생성 중...`);
+      try { if (peer41) peer41.destroy(); } catch {}
+      peer41 = new Peer(PREFIX + roomCode41, {
+        config: { iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" }
+        ]}
+      });
+      peer41.on("open", () => {
+        setSt(`방 [${roomCode41}] 대기 중 (1/${target41}명)`);
+        enterOnlineBoard(roomNames41, target41, true);
+        setPill(`방 ${roomCode41} · 대기 중 (1/${target41}) · 탭하여 복사`, false);
+      });
+      peer41.on("connection", conn => {
+        activeConns.push(conn);
+        conn.on("data", data => {
+          if (data && data.type === "hello") {
+            const gName = String(data.name || `친구${activeConns.length}`).trim();
+            const openIdx = roomNames41.indexOf("대기 중...");
+            if (openIdx >= 0) roomNames41[openIdx] = gName;
+            else roomNames41.push(gName);
+            const joined = roomNames41.filter(x => x !== "대기 중...").length;
+            window.__ydOnlineNames = roomNames41.slice();
+            setPill(`방 ${roomCode41} · ${joined}/${target41}명 입장!`, false);
+            document.querySelectorAll("#players .pl").forEach((pl, i) => {
+              const b = pl.querySelector(":scope > b");
+              if (b) b.textContent = roomNames41[i] || "대기 중...";
+            });
+            if (joined >= target41) {
+              const startMsg = { type: "start", names: roomNames41.slice(0, target41), count: target41 };
+              setTimeout(() => {
+                broadcast41(startMsg);
+                onData41(startMsg);
+              }, 250);
+            }
+          } else {
+            broadcast41(data);
+            onData41(data);
+          }
+        });
+        conn.on("error", err => setSt("상대 연결 오류: " + (err.type || err.message || "")));
+      });
+      peer41.on("error", err => {
+        const msg = err.type === "unavailable-id" ? "방번호가 겹쳤어요. 한 번 더 눌러 주세요." : ("연결 오류: " + (err.type || err.message || "네트워크 확인"));
+        setSt(msg);
+        setPill(msg, false);
+      });
+      return;
+    }
+
+    const joinBtn = e.target.closest("#yd-p2p-join");
+    if (joinBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const inp = document.getElementById("yd-p2p-join-input");
+      const code = ((inp && inp.value) || "").replace(/\D/g, "").slice(0, 4);
+      if (code.length !== 4) { setSt("숫자 4자리를 정확히 입력해 주세요."); return; }
+      if (isHost41 && code === roomCode41) { setSt("내가 만든 방이에요! 다른 기기(친구 폰)에서 입력해 주세요."); return; }
+      if (typeof Peer === "undefined") { setSt("연결 모듈 로딩 중입니다. 1초 뒤 다시 눌러 주세요."); return; }
+      roomCode41 = code; isHost41 = false; mySlot41 = 1; activeConns = [];
+      const myNick = getMyNick("친구");
+      setSt(`방 [${code}] 연결 중...`);
+      try { if (peer41) peer41.destroy(); } catch {}
+      peer41 = new Peer({
+        config: { iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" }
+        ]}
+      });
+      peer41.on("open", () => {
+        const conn = peer41.connect(PREFIX + code, { reliable: true });
+        activeConns = [conn];
+        conn.on("open", () => {
+          setSt(`방 [${code}] 입장 완료! 시작 대기 중...`);
+          conn.send({ type: "hello", name: myNick });
+        });
+        conn.on("data", data => onData41(data));
+        conn.on("error", err => setSt("방 접속 오류: " + (err.type || err.message || "다시 시도")));
+      });
+      peer41.on("error", err => {
+        const msg = err.type === "peer-unavailable" ? `방 [${code}]을 찾을 수 없어요. 방번호와 방장 화면을 확인해 주세요.` : ("연결 오류: " + (err.type || err.message || "네트워크 확인"));
+        setSt(msg);
+      });
+      return;
+    }
+
+    // Mirror local Roll & Score clicks to online peers!
+    if (!remoteLock && window.__ydOnlineActive && !window.__ydRoomWaiting) {
+      const rb = e.target.closest("#roll");
+      if (rb && !rb.disabled) {
+        broadcast41({ type: "roll" });
+      }
+      const row = e.target.closest("#cards .row[data-c]");
+      if (row) {
+        broadcast41({ type: "score", cat: row.getAttribute("data-c") });
+      }
+    }
+    // Reset online flag when returning home or switching to solo!
+    if (e.target.closest("#home") || (e.target.closest("button") && /혼자하기/.test(e.target.closest("button").textContent || ""))) {
+      window.__ydOnlineActive = false;
+      window.__ydOnlineNames = null;
+      window.__ydRoomWaiting = false;
+      document.body.classList.remove("yd-room-waiting");
+    }
+  }, true);
 })();
 </script>
 
