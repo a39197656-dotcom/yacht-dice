@@ -5226,8 +5226,8 @@ three/build/three.module.js:
     }
 
     // Wrap P1 mascot in scoreboard with live accessories!
-    const p0Img = document.querySelector("#players .pl[data-p='0'] .yd-pl-mascot");
-    if (p0Img && !p0Img.dataset.ydWrapped) { p0Img.dataset.ydWrapped = "1";
+    const p0Img = null;
+    if (p0Img) {
       let wrap = p0Img.parentElement;
       if (!p0Img.closest(".yd-mascot-wrap")) {
         wrap = document.createElement("span");
@@ -5606,7 +5606,7 @@ three/build/three.module.js:
           showToast(`코인이 ${item.price - shop.coins}C 더 필요해요!`);
           return;
         }
-        saveShop(); renderShopV13(); syncPlayer0Acc();
+        saveShop(); renderShopV13(); /* disabled in v35 */
       };
       grid.appendChild(card);
     });
@@ -5730,7 +5730,7 @@ three/build/three.module.js:
   // Main lightweight loop: keep 3D accessories synced + coin rewards + human-like local random bot
   setInterval(() => {
     bindShopButtons();
-    syncPlayer0Acc();
+    /* disabled in v35 */
 
     const y = window.__yacht;
     if (y && y.G && y.G.state === "GAMEOVER" && !lastOver) {
@@ -6059,7 +6059,7 @@ three/build/three.module.js:
       }
     });
   }
-  setInterval(fitNicknames, 350);
+  /* disabled in v35 */
 
   // Double-lock interception on #ng so tapping 게임 시작 ALWAYS shows 혼자하기 / 같이하기!
   let allowRealNg = false;
@@ -6205,7 +6205,7 @@ three/build/three.module.js:
 (function(){
   // Self-healing cleanup: unwrap any duplicate nested .yd-mascot-wrap immediately!
   setInterval(() => {
-    document.querySelectorAll("#players .pl .yd-mascot-wrap .yd-mascot-wrap").forEach(inner => {
+    false && document.querySelectorAll("#players .pl .yd-mascot-wrap .yd-mascot-wrap").forEach(inner => {
       const parent = inner.parentElement;
       if (parent) {
         while (inner.firstChild) parent.appendChild(inner.firstChild);
@@ -6628,6 +6628,53 @@ three/build/three.module.js:
     if (p0w) p0w.setAttribute("data-av", av);
   }
   setInterval(syncRealAvatarIdx, 220);
+})();
+</script>
+
+
+<script id="store-v35-single-hud">
+(function(){
+  const NAME_TO_IDX = { penguin: "0", puppy: "1", duck: "2", dino: "3" };
+  function getRealMyNick(){
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나") return String(m.names[0]).trim();
+      const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
+      if (p.nick) return String(p.nick).trim();
+    } catch {}
+    const y = window.__yacht;
+    if (y && y.G && y.G.nick && y.G.nick !== "나") return String(y.G.nick).trim();
+    if (y && y.G && y.G.names && y.G.names[0] && y.G.names[0] !== "나") return String(y.G.names[0]).trim();
+    return "나";
+  }
+
+  function updateOnce(){
+    const y = window.__yacht;
+    const names = (y && y.G && Array.isArray(y.G.names)) ? y.G.names : [];
+    const myNick = getRealMyNick();
+
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      // Write-only-when-changed nickname in <b>
+      const b = pl.querySelector(":scope > b");
+      if (b) {
+        const want = (i === 0) ? myNick : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`));
+        if (b.textContent !== want) b.textContent = want;
+      }
+      // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
+      if (i === 0) {
+        const img = pl.querySelector("img.yd-pl-mascot");
+        if (img && !img.closest(".yd-mascot-wrap")) {
+          const w = document.createElement("span");
+          w.className = "yd-mascot-wrap";
+          const avName = img.getAttribute("data-av") || "";
+          w.setAttribute("data-av", NAME_TO_IDX[avName] || "0");
+          img.parentNode.insertBefore(w, img);
+          w.appendChild(img);
+        }
+      }
+    });
+  }
+  setInterval(updateOnce, 600);
 })();
 </script>
 
