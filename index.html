@@ -918,6 +918,33 @@ td:first-child{font:700 14.5px var(--serif);white-space:nowrap;padding-right:14p
 })();
 </script>
 
+
+<script id="store-v82-avatar-and-sync-helpers">
+(() => {
+  window.__ydV82GetMyAvatar = () => {
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.av) && typeof m.av[0] === "number") return m.av[0];
+      const v = JSON.parse(localStorage.getItem("yd_shop_v11") || "{}");
+      if (typeof v.av === "number") return v.av;
+    } catch {}
+    const fig = document.getElementById("yd-shop-figure");
+    const map = { penguin: 0, puppy: 1, duck: 2, dino: 3 };
+    if (fig && map[fig.dataset.av] !== undefined) return map[fig.dataset.av];
+    return 0;
+  };
+  window.__ydV82GetMyEquip = () => {
+    try {
+      const sh = JSON.parse(localStorage.getItem("yd_shop_v11") || "{}");
+      if (sh && sh.equip && typeof sh.equip === "object") return sh.equip;
+    } catch {}
+    return {};
+  };
+  window.__ydOnlineAvatars = [];
+  window.__ydOnlineEquips = [];
+})();
+</script>
+
 </head>
 <body>
 <div id="app" data-s="home">
@@ -7622,7 +7649,9 @@ if(false)(function(){
       roomNames = Array.isArray(data.names) ? data.names.slice() : [];
       targetCount = data.count || 2;
       currentTurn = 0;
-      enterOnlineBoard(roomNames, targetCount, false);
+      if (Array.isArray(msg.avatars)) window.__ydOnlineAvatars = msg.avatars.slice();
+    if (Array.isArray(msg.equips)) window.__ydOnlineEquips = msg.equips.slice();
+    enterOnlineBoard(roomNames, targetCount, false);
       setPill(`방 ${roomCode} · 연결 완료! (${roomNames.join(" vs ")})`, true);
       return;
     }
@@ -8935,7 +8964,7 @@ if(false)(function(){
   }
 </style>
 <script id="store-v71-online-guard">
-(() => {
+if(false)(() => {
   setInterval(() => {
     if (!window.__ydOnlineActive) return;
     const names = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : [];
@@ -8962,7 +8991,7 @@ if(false)(function(){
 
 
 <script id="store-v72-rolltx-and-online-lock">
-(() => {
+if(false)(() => {
   const heal = () => {
     const rb = document.getElementById("roll");
     if (rb && !document.getElementById("rollTx")) {
@@ -8999,7 +9028,7 @@ if(false)(function(){
 
 
 <script id="store-v73-host-guest-verify-fix">
-(() => {
+if(false)(() => {
   // Also ensure clicking #yd-p2p-host / #yd-p2p-join updates version stamp to v73
   const stamp = () => {
     const els = document.querySelectorAll("div");
@@ -9048,7 +9077,9 @@ if(false)(function(){
   let roomCode = "";
   let targetCount = 2;
   let roomNames = [];
-  let roomSlots = []; // array of senderIds by slot
+  let roomSlots = [];
+  let roomAvatars = [];
+  let roomEquips = []; // array of senderIds by slot
   let remoteLock = false;
   let brokerIdx = 0;
   let gameStarted = false;
@@ -9218,8 +9249,12 @@ if(false)(function(){
         if (slot < 0) return; // room full
         roomSlots[slot] = gid;
         roomNames[slot] = gname;
+        roomAvatars[slot] = (typeof msg.avatar === "number" ? msg.avatar : slot % 4);
+        roomEquips[slot] = (msg.equip && typeof msg.equip === "object") ? msg.equip : {};
       } else {
         roomNames[slot] = gname;
+        if (typeof msg.avatar === "number") roomAvatars[slot] = msg.avatar;
+        if (msg.equip && typeof msg.equip === "object") roomEquips[slot] = msg.equip;
       }
       const joined = roomNames.filter(x => x && x !== "대기 중...").length;
       window.__ydOnlineNames = roomNames.slice(0, targetCount);
@@ -9240,6 +9275,8 @@ if(false)(function(){
           names: roomNames.slice(0, targetCount),
           slots: roomSlots.slice(0, targetCount),
           count: targetCount,
+          avatars: roomAvatars.slice(0, targetCount),
+          equips: roomEquips.slice(0, targetCount),
           seed: gameSeed
         };
         setTimeout(() => {
@@ -9327,9 +9364,25 @@ if(false)(function(){
     }
     if (msg.type === "score" && msg.cat) {
       remoteLock = true;
-      const row = document.querySelector(`#cards .row[data-c="${msg.cat}"]`);
-      if (row) row.click();
-      setTimeout(() => { remoteLock = false; }, 350);
+      const cat = msg.cat;
+      const prevTurn = [...document.querySelectorAll("#players .pl")].findIndex(p => p.classList.contains("on"));
+      const tryClick = (attempt) => {
+        const row = document.querySelector(`#cards .row[data-c="${cat}"]`);
+        if (row) row.click();
+        // Auto-confirm 0-point dialog if shown!
+        setTimeout(() => {
+          const confirmBtns = [...document.querySelectorAll("button")].filter(b => /기록|확인|네/.test(b.textContent || "") && b.closest(".sheet, .modal, dialog, [role='dialog']"));
+          const zeroBtn = confirmBtns.find(b => /기록/.test(b.textContent || "")) || null;
+          if (zeroBtn && zeroBtn.offsetParent !== null) zeroBtn.click();
+          const curTurn = [...document.querySelectorAll("#players .pl")].findIndex(p => p.classList.contains("on"));
+          if (curTurn === prevTurn && attempt < 3) {
+            setTimeout(() => tryClick(attempt + 1), 450);
+          } else {
+            remoteLock = false;
+          }
+        }, 160);
+      };
+      tryClick(0);
     }
   }
 
@@ -9358,6 +9411,8 @@ if(false)(function(){
       const myNick = getMyNick("방장");
       roomNames = [myNick];
       roomSlots = [MY_ID];
+      roomAvatars = [window.__ydV82GetMyAvatar ? window.__ydV82GetMyAvatar() : 0];
+      roomEquips = [window.__ydV82GetMyEquip ? window.__ydV82GetMyEquip() : {}];
       for (let i = 1; i < targetCount; i++) {
         roomNames.push("대기 중...");
         roomSlots.push("");
@@ -9398,10 +9453,10 @@ if(false)(function(){
       setPill(`방 ${code} · 입장 중...`, false);
 
       connectMqtt(code, () => {
-        pub({ type: "hello", name: myNick });
+        pub({ type: "hello", name: myNick, avatar: window.__ydV82GetMyAvatar ? window.__ydV82GetMyAvatar() : 0, equip: window.__ydV82GetMyEquip ? window.__ydV82GetMyEquip() : {} });
         setSt(`방 [${code}] 입장 신호 전송! 방장 응답 대기 중...`);
         // Retry hello once after 1.2s in case host subscribed a moment later
-        setTimeout(() => { if (!gameStarted && !isHost) pub({ type: "hello", name: myNick }); }, 1200);
+        setTimeout(() => { if (!gameStarted && !isHost) pub({ type: "hello", name: myNick, avatar: window.__ydV82GetMyAvatar ? window.__ydV82GetMyAvatar() : 0, equip: window.__ydV82GetMyEquip ? window.__ydV82GetMyEquip() : {} }); }, 1200);
       });
       return;
     }
@@ -9797,6 +9852,45 @@ if(false)(function(){
   ["click", "mousedown", "pointerdown", "touchstart", "touchmove"].forEach(ev => {
     window.addEventListener(ev, handler, { capture: true, passive: false });
   });
+})();
+</script>
+
+
+<script id="store-v82-avatar-sync-renderer">
+(() => {
+  const AV_KEYS = ["penguin", "puppy", "duck", "dino"];
+  setInterval(() => {
+    if (!window.__ydOnlineActive || !Array.isArray(window.__ydOnlineAvatars) || !window.__ydOnlineAvatars.length) return;
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const avIdx = window.__ydOnlineAvatars[i];
+      if (typeof avIdx !== "number") return;
+      const avKey = AV_KEYS[avIdx % 4];
+      const img = pl.querySelector(".yd-mascot-wrap img.yd-mascot-img, .yd-mascot-wrap img");
+      const wrap = pl.querySelector(".yd-mascot-wrap");
+      if (!img || !wrap) return;
+      const src = window.__ydAvSrc && window.__ydAvSrc[avKey];
+      if (src && wrap.dataset.v82Av !== avKey) {
+        wrap.dataset.v82Av = avKey;
+        img.src = src;
+      }
+    });
+  }, 500);
+
+  // Also send explicit "turn-sync" fallback check if my local roll finished on an opponent phone
+  // Keep #players .pl > b strictly locked with single-write check!
+  let lastWritten = [];
+  setInterval(() => {
+    if (!window.__ydOnlineActive || !Array.isArray(window.__ydOnlineNames)) return;
+    document.querySelectorAll("#players .pl").forEach((pl, i) => {
+      const b = pl.querySelector(":scope > b");
+      if (!b) return;
+      const want = window.__ydOnlineNames[i] || (window.__ydRoomWaiting ? "대기 중..." : `친구${i}`);
+      if (b.textContent !== want) {
+        b.textContent = want;
+        lastWritten[i] = want;
+      }
+    });
+  }, 300);
 })();
 </script>
 
