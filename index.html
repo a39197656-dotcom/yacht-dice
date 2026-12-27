@@ -6570,7 +6570,7 @@ three/build/three.module.js:
     const p0w = document.querySelector("#players .pl[data-p='0'] .yd-mascot-wrap");
     if (p0w) p0w.setAttribute("data-av", String(av));
   }
-  setInterval(applyAvatarFitAttr, 260);
+  /* disabled in v69 (caused data-av tug-of-war zoom): setInterval(applyAvatarFitAttr, 260); */
 })();
 </script>
 
@@ -6685,7 +6685,7 @@ three/build/three.module.js:
     const p0w = p0Img && p0Img.closest(".yd-mascot-wrap");
     if (p0w) p0w.setAttribute("data-av", av);
   }
-  setInterval(syncRealAvatarIdx, 220);
+  /* disabled in v69 (caused data-av tug-of-war zoom): setInterval(syncRealAvatarIdx, 220); */
 })();
 </script>
 
@@ -8851,5 +8851,35 @@ three/build/three.module.js:
 </style>
 
 <style id="store-v68-hide-ct">#ct{display:none!important;}</style>
+
+<script id="store-v69-single-av-lock">
+(() => {
+  const NAME_TO_IDX = { penguin: "0", puppy: "1", duck: "2", dino: "3" };
+  const getAv = () => {
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.avatars) && Number.isInteger(m.avatars[0])) return String(m.avatars[0]);
+      if (Array.isArray(m.avatars) && typeof m.avatars[0] === "string" && NAME_TO_IDX[m.avatars[0]]) return NAME_TO_IDX[m.avatars[0]];
+    } catch {}
+    const p0 = document.querySelector("#players .pl[data-p='0'] img.yd-pl-mascot, #players .pl:first-child img.yd-pl-mascot");
+    if (p0) {
+      const k = p0.getAttribute("data-av") || "";
+      if (NAME_TO_IDX[k]) return NAME_TO_IDX[k];
+      if (/^[0-3]$/.test(k)) return k;
+    }
+    return "0";
+  };
+  const lockAv = () => {
+    const av = getAv();
+    const fig = document.getElementById("yd-shop-figure");
+    if (fig && fig.getAttribute("data-av") !== av) fig.setAttribute("data-av", av);
+    const p0w = document.querySelector("#players .pl[data-p='0'] .yd-mascot-wrap, #players .pl:first-child .yd-mascot-wrap");
+    if (p0w && p0w.getAttribute("data-av") !== av) p0w.setAttribute("data-av", av);
+  };
+  lockAv();
+  setInterval(lockAv, 450);
+})();
+</script>
+
 </body>
 </html>
