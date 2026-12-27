@@ -4882,7 +4882,13 @@ three/build/three.module.js:
     lgStart.onclick = () => {
       meta.names[0] = (document.getElementById("yd-login-nick").value || "").trim().slice(0, 6) || "나";
       saveMeta(meta);
-      try { localStorage.setItem("yd_logged_in_v9", "1"); } catch {}
+      try { localStorage.setItem("yd_logged_in_v9", "1");
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (m.names && m.names[0] && window.__yacht && window.__yacht.G) {
+        window.__yacht.G.nick = m.names[0];
+      }
+    } catch {} } catch {}
       const y = window.__yacht; if (y && y.G) y.G.names = meta.names.slice(0, meta.count);
       document.getElementById("yd-login-bg").classList.remove("open");
       syncLanding(); syncPlayerMascots();
@@ -6475,7 +6481,16 @@ three/build/three.module.js:
     document.querySelectorAll("#players .pl").forEach((pl, i) => {
       const b = pl.querySelector(":scope > b");
       if (b) {
-        const want = (names[i] && String(names[i]).trim()) || (i === 0 ? "나" : (i === 1 ? "랜덤 봇" : `P${i+1}`));
+        let savedNick = "";
+        try {
+          const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+          if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나") savedNick = m.names[0].trim();
+          const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
+          if (!savedNick && p.nick) savedNick = p.nick.trim();
+        } catch {}
+        const engineNick = (y && y.G && y.G.nick && y.G.nick !== "나") ? String(y.G.nick).trim() : "";
+        const realP0 = engineNick || savedNick || ((names[0] && names[0] !== "나") ? String(names[0]).trim() : "") || "나";
+        const want = (i === 0) ? realP0 : ((names[i] && String(names[i]).trim()) || (i === 1 ? "랜덤 봇" : `P${i+1}`));
         if (b.textContent !== want) b.textContent = want;
         b.style.gridColumn = "2";
         b.style.textAlign = "left";
