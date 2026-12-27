@@ -6779,7 +6779,7 @@ three/build/three.module.js:
         const onNames = Array.isArray(window.__ydOnlineNames) ? window.__ydOnlineNames : null;
         if (isWaitNow && i > 0 && onNames && (!onNames[i] || /랜덤|봇|^P[2-4]$/i.test(String(onNames[i]).trim()))) onNames[i] = "대기 중...";
         const want = (i === 0) ? myNick : (isWaitNow ? ((onNames && onNames[i] && !/랜덤|봇|^P[2-4]$/i.test(String(onNames[i]).trim())) ? String(onNames[i]).trim() : "대기 중...") : ((onNames && onNames[i]) ? String(onNames[i]).trim() : ((names[i] && String(names[i]).trim()) || (window.__ydOnlineActive ? ((window.__ydOnlineNames && window.__ydOnlineNames[i]) || "상대") : (i === 1 ? "랜덤 봇" : `P${i+1}`)))));
-        if (b.textContent !== want) b.textContent = want;
+        if (!window.__ydOnlineActive && b.textContent !== want) b.textContent = want;
       }
       // Keep mascot wrapped EXACTLY ONCE — zero re-wrapping!
       if (i === 0) {
@@ -8273,9 +8273,9 @@ if(false)(function(){
       const b = pl.querySelector(":scope > b");
       if (!b) return;
       const t = b.textContent.trim();
-      if (i === 0 && (!t || t === "나" || t === "P1" || t === "플레이어 1")) {
+      if (!window.__ydOnlineActive && i === 0 && (!t || t === "나" || t === "P1" || t === "플레이어 1")) {
         b.textContent = "user1";
-      } else if (i > 0 && /^P[2-4]$/i.test(t)) {
+      } else if (!window.__ydOnlineActive && i > 0 && /^P[2-4]$/i.test(t)) {
         b.textContent = "user" + (i + 1);
       }
     });
@@ -8343,7 +8343,7 @@ if(false)(function(){
       if (window.__ydOnlineNames[0] !== locked) window.__ydOnlineNames[0] = locked;
     }
     const p1b = document.querySelector("#players .pl:first-child > b");
-    if (p1b && p1b.textContent !== locked) p1b.textContent = locked;
+    if (!window.__ydOnlineActive && p1b && p1b.textContent !== locked) p1b.textContent = locked;
     ["#yd-nick-in", "#p1", "#g0"].forEach(sel => {
       const el = document.querySelector(sel);
       if (el && document.activeElement !== el && el.value !== locked) {
@@ -9868,7 +9868,7 @@ if(false)(() => {
       const img = pl.querySelector(".yd-mascot-wrap img.yd-mascot-img, .yd-mascot-wrap img");
       const wrap = pl.querySelector(".yd-mascot-wrap");
       if (!img || !wrap) return;
-      const src = window.__ydAvSrc && window.__ydAvSrc[avKey];
+      const src = window.__ydMascots && window.__ydMascots[avKey];
       if (src && wrap.dataset.v82Av !== avKey) {
         wrap.dataset.v82Av = avKey;
         img.src = src;
@@ -9879,7 +9879,7 @@ if(false)(() => {
   // Also send explicit "turn-sync" fallback check if my local roll finished on an opponent phone
   // Keep #players .pl > b strictly locked with single-write check!
   let lastWritten = [];
-  setInterval(() => {
+  false && setInterval(() => {
     if (!window.__ydOnlineActive || !Array.isArray(window.__ydOnlineNames)) return;
     document.querySelectorAll("#players .pl").forEach((pl, i) => {
       const b = pl.querySelector(":scope > b");
