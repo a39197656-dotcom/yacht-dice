@@ -6615,5 +6615,86 @@ three/build/three.module.js:
   }
 </style>
 
+
+<style id="store-v27-real-dom-fix">
+  /* EXACT REAL DOM OF <button class="pl">:
+     1. .yd-mascot-wrap / img.yd-pl-mascot  -> col 1 (캐릭터)
+     2. b                                   -> col 2 (닉네임 — 캐릭터 바로 우측!)
+     3. svg                                 -> hidden
+     4. span                                -> col 3 (점수 — 오른쪽 정중앙!) */
+  #players .pl {
+    flex: 1 1 0% !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 32px minmax(0, 1fr) auto !important;
+    grid-template-rows: 1fr !important;
+    align-items: center !important;
+    column-gap: 6px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 0 12px 0 8px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #players .pl > svg {
+    display: none !important;
+  }
+  #players .pl > .yd-mascot-wrap,
+  #players .pl > img.yd-pl-mascot {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    flex: none !important;
+    justify-self: center !important;
+    align-self: center !important;
+  }
+  /* <b> IS THE REAL NICKNAME! */
+  #players .pl > b {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: keep-all !important;
+    color: #111827 !important;
+  }
+  /* <span> IS THE REAL SCORE! */
+  #players .pl > span:not(.yd-mascot-wrap) {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    min-width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    color: #111827 !important;
+  }
+</style>
+
 </body>
 </html>
