@@ -7225,7 +7225,7 @@ three/build/three.module.js:
       if (fImg && fImg.src !== FRONT_MASCOTS[key]) fImg.src = FRONT_MASCOTS[key];
     }
   }
-  setInterval(swapOldMascots, 260);
+  /* v42: event-driven only, zero flicker */
   swapOldMascots();
 
   // Fix N-player waiting room: strictly read active #yd-p2p-cnt chip, hide SOLO badge, lock dice until full!
@@ -7289,7 +7289,7 @@ three/build/three.module.js:
 </script>
 
 
-<script id="store-v40-smart-bot">
+<script id="store-v40-smart-bot">if(false)
 (function(){
   let busy = false;
   function isSoloActive(){
@@ -7606,6 +7606,139 @@ three/build/three.module.js:
       document.body.classList.remove("yd-room-waiting");
     }
   }, true);
+})();
+</script>
+
+
+<style id="store-v42-shop-clean">
+  #yd-shop-figure > img.yd-pl-mascot + img.yd-pl-mascot {
+    display: none !important;
+  }
+</style>
+<script id="store-v42-smart-yacht-ai">
+(function(){
+  function getMyRealNick(){
+    try {
+      const m = JSON.parse(localStorage.getItem("yd_store_v9") || "{}");
+      if (Array.isArray(m.names) && m.names[0] && m.names[0] !== "나") return String(m.names[0]).trim();
+      const p = JSON.parse(localStorage.getItem("yacht-dice-profile") || "{}");
+      if (p.nick) return String(p.nick).trim();
+    } catch {}
+    return "나";
+  }
+
+  // Replace random generated banner name ("느긋한판다 차례") with REAL saved nickname!
+  setInterval(() => {
+    const myNick = getMyRealNick();
+    if (!myNick || myNick === "나") return;
+    document.querySelectorAll("[role=status] div, [role=status] span, .toast, #toast").forEach(el => {
+      if (el.children.length === 0 && /느긋한판다/.test(el.textContent || "")) {
+        el.textContent = el.textContent.replace(/느긋한판다/g, myNick);
+      }
+    });
+  }, 300);
+
+  // Smart Yacht AI Bot for SOLO mode
+  let busy = false;
+  let botRerolls = 0;
+
+  function isSoloActive(){
+    if (window.__ydOnlineActive || window.__ydRoomWaiting || document.body.classList.contains("yd-room-waiting")) return false;
+    const b = document.getElementById("yd-online-badge");
+    return !!(b && b.style.display !== "none" && /SOLO|랜덤 봇/i.test(b.textContent || ""));
+  }
+  function isBotTurn(){
+    const pls = document.querySelectorAll("#players .pl");
+    if (pls.length < 2) return false;
+    if (pls[1].classList.contains("on") || pls[1].classList.contains("cur")) return true;
+    const st = [...document.querySelectorAll("[role=status], .status")].map(e => e.textContent || "").join(" ");
+    return /상대 차례|랜덤 봇 차례/.test(st);
+  }
+  function readOptions(){
+    const opts = [];
+    document.querySelectorAll("#cards .row[data-c]").forEach(r => {
+      const cat = r.getAttribute("data-c") || "";
+      const aria = r.getAttribute("aria-label") || "";
+      const m = aria.match(/예상\s*(\d+)점/);
+      if (m) opts.push({ el: r, cat, score: parseInt(m[1], 10) });
+    });
+    return opts;
+  }
+
+  function evalStrategicValue(opt, openCount){
+    const { cat, score } = opt;
+    // Instant high-value combos
+    if (cat === "yacht" && score === 50) return 1000;
+    if (cat === "lstraight" && score >= 30) return 500;
+    if (cat === "sstraight" && score >= 15) return 320;
+    if (cat === "fullhouse" && score >= 22) return 280;
+    if (cat === "fourkind" && score >= 20) return 260;
+    // Upper-section bonus chase (Bonus +35 needs 63 pts!)
+    if (cat === "sixes" && score >= 18) return 240 + score;
+    if (cat === "fives" && score >= 15) return 225 + score;
+    if (cat === "fours" && score >= 12) return 200 + score;
+    if (cat === "threes" && score >= 9) return 150 + score;
+    // Save Choice for high totals or late game!
+    if (cat === "choice") {
+      if (score >= 24) return 210 + score;
+      if (openCount <= 4) return 140 + score;
+      return score - 25;
+    }
+    // Zero-penalty sacrifice order when nothing hits
+    if (score === 0) {
+      const dump = { ones: 12, aces: 12, twos: 10, deuces: 10, threes: 6, yacht: 5, lstraight: 3, fours: 2, fives: 1, sixes: 0 };
+      return -100 + (dump[cat] != null ? dump[cat] : 1);
+    }
+    return score * 4;
+  }
+
+  setInterval(() => {
+    if (busy || !isSoloActive()) { return; }
+    if (!isBotTurn()) { botRerolls = 0; return; }
+
+    const rb = document.getElementById("roll");
+    if (!rb) return;
+    const txt = (rb.textContent || "").trim();
+    if (rb.disabled || /흔드는|구르는|기록/.test(txt)) return;
+
+    const opts = readOptions();
+    if (opts.length === 0 || /^굴리기/.test(txt)) {
+      busy = true;
+      setTimeout(() => {
+        const rb2 = document.getElementById("roll");
+        if (rb2 && !rb2.disabled && isBotTurn()) rb2.click();
+        setTimeout(() => { busy = false; }, 2400);
+      }, 650);
+      return;
+    }
+
+    // Score settled dice strategically!
+    const ranked = opts.map(o => ({ ...o, v: evalStrategicValue(o, opts.length) })).sort((a, b) => b.v - a.v);
+    const best = ranked[0];
+    const canReroll = /다시 굴리기/.test(txt) && botRerolls < 1;
+
+    // Reroll once if no great combo yet!
+    if (canReroll && best.v < 150) {
+      botRerolls++;
+      busy = true;
+      setTimeout(() => {
+        const rb2 = document.getElementById("roll");
+        if (rb2 && !rb2.disabled && isBotTurn()) rb2.click();
+        setTimeout(() => { busy = false; }, 2400);
+      }, 700);
+      return;
+    }
+
+    // Commit smart choice!
+    botRerolls = 0;
+    busy = true;
+    setTimeout(() => {
+      if (!isBotTurn()) { busy = false; return; }
+      const fresh = readOptions().map(o => ({ ...o, v: evalStrategicValue(o, opts.length) })).sort((a, b) => b.v - a.v);
+      if (fresh.length) fresh[0].el.click();
+      setTimeout(() => { busy = false; }, 1400);
+    }, 850);
+  }, 500);
 })();
 </script>
 
